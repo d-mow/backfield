@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#14171b" />
+<meta name="theme-color" content="#1d4a37" />
 <title>Backfield</title>
 <meta name="description" content="Backfield is a small independent software studio building considered, single-purpose tools. Makers of Dugout, a baseball lineup and scoring app, Fore, a golf scorecard, and Field Camera." />
 <link rel="canonical" href="https://backfield.io/" />
@@ -286,132 +286,270 @@
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } html { scroll-behavior:auto; } }
   @media print { body::after, .mini-mark, .ask, .jump { display:none; } .colo { height:auto !important; } .room-in { min-height:0; } }
+
+  /* ───────── STAGE — one screen, three channels ───────── */
+  .stage { background:var(--g); color:var(--ink); transition:background-color .35s var(--studio); }
+  .stage .wm { color:var(--ink); }
+  .stage .wm .dot { color:var(--ink-dim); }
+  .stage .mini-mark { color:var(--ink); }
+  html.anim .stage { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; }
+  html.anim .stage > header { width:100%; }
+  html.anim .rooms { flex:1; display:flex; align-items:center; }
+  html.anim .rm { display:none; width:100%; background:none; }
+  html.anim .rm.on { display:block; }
+  .rm { background:var(--g); color:var(--ink); }
+  .rm-in { display:grid; grid-template-columns:minmax(0,6fr) minmax(0,5fr); column-gap:clamp(28px,6vw,80px);
+    grid-template-areas:"top top" "id spec"; align-items:center; padding-top:22px; padding-bottom:34px; }
+  .rm-top { grid-area:top; display:flex; justify-content:space-between; align-items:center; color:var(--ink-dim);
+    padding-bottom:clamp(22px,5vh,48px); }
+  .rm-top .r-meta { display:flex; gap:14px; }
+  .rm-id { grid-area:id; min-width:0; }
+  .rm-id .p-mark { width:clamp(56px,7vw,84px); }
+  .rm-name { font-family:var(--display); font-weight:600; text-transform:uppercase; font-size:clamp(52px,8.6vw,96px);
+    line-height:.86; letter-spacing:-.01em; margin:26px 0 18px -.04em; }
+  .rm-line { color:var(--ink-mid); max-width:30em; }
+  .rm-links { display:flex; align-items:center; gap:26px; margin-top:22px; }
+  .rm .spec { grid-area:spec; align-self:center; }
+  .rm .vf, .rm .vf + .spec-cap { margin-left:0; max-width:none; }
+
+  /* specimen controls — the toys */
+  .ctl { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .ctl button, .sc td button { font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    background:none; color:var(--ink); border:1px solid var(--ink-mid); cursor:pointer; padding:0 14px; min-height:44px;
+    transition:transform .18s var(--studio); }
+  .ctl button.solid { background:var(--ink); color:var(--g); border-color:var(--ink); }
+  .ctl button:active, .sc td button:active, .chan button:active, .seg button:active, .pn-x:active { transform:scale(.975); }
+  .sc td button { border:0; padding:0; width:100%; min-height:38px; font-size:12px; letter-spacing:0; color:inherit; }
+  .mk.dbl { outline:1px solid var(--ink-mid); outline-offset:2px; }
+  .sc td.cur { box-shadow:inset 0 -2px 0 var(--accent); }
+  .try { color:var(--ink-dim); margin-bottom:12px; display:none; }
+  html.anim .try { display:block; }
+  html:not(.anim) .ctl { display:none; }
+  .vf { touch-action:pan-y; cursor:crosshair; }
+  .vf .hd { position:absolute; left:50%; top:12px; transform:translateX(-50%); font-family:var(--mono); font-size:12px;
+    font-weight:400; color:var(--ink); letter-spacing:0; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pins { list-style:none; margin-top:12px; font-family:var(--mono); font-size:10px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-mid); min-height:54px; }
+  .pins li { padding:3px 0; }
+  .pins li:first-child { color:var(--ink); }
+
+  /* channel bar */
+  .chan { display:none; }
+  html.anim .chan { display:block; position:sticky; bottom:0; background:var(--g); border-top:1px solid var(--line);
+    transition:background-color .35s var(--studio); z-index:5; padding-bottom:env(safe-area-inset-bottom,0px); }
+  .chan-in { display:grid; grid-template-columns:repeat(3,1fr); }
+  .chan button { background:none; border:0; cursor:pointer; color:var(--ink-dim); min-height:60px; display:flex;
+    align-items:center; gap:10px; padding:0; font-family:var(--mono); font-size:10px; letter-spacing:.24em;
+    text-transform:uppercase; text-align:left; transition:transform .18s var(--studio), color .1s; }
+  .chan button + button { padding-left:16px; border-left:1px solid var(--line-soft); }
+  .chan button svg { width:22px; height:22px; flex:none; overflow:visible; }
+  .chan button[aria-selected="true"] { color:var(--ink); box-shadow:inset 0 2px 0 var(--ink); }
+  .chan .c-no { opacity:.7; }
+
+  /* ───────── PANEL — the window behind the mark ───────── */
+  .panel { border-top:1px solid var(--line); }
+  .pn-in { max-width:var(--maxw); margin:0 auto; padding:34px clamp(24px,5vw,56px) 40px; }
+  .scrim { display:none; }
+  html.anim .scrim { display:block; position:fixed; inset:0; z-index:200; background:rgba(8,10,12,.55); opacity:0;
+    visibility:hidden; transition:opacity .35s var(--enter), visibility 0s .35s; }
+  html.anim .scrim.is-open { opacity:1; visibility:visible; transition:opacity .35s var(--enter); }
+  html.anim .panel { position:fixed; top:0; right:0; bottom:0; width:min(460px,100%); z-index:210; background:var(--bg);
+    color:var(--ink); border:0; border-left:1px solid var(--line); overflow-y:auto; -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain; transform-origin:top right; transform:translateY(-10px) scale(.98); opacity:0; visibility:hidden;
+    transition:transform .35s var(--enter), opacity .35s var(--enter), visibility 0s .35s; }
+  html.anim .panel.is-open { transform:none; opacity:1; visibility:visible; transition:transform .35s var(--enter), opacity .35s var(--enter); }
+  html.anim .pn-in { padding:22px 28px 40px; max-width:none; }
+  .pn-head { display:flex; align-items:center; justify-content:space-between; }
+  .pn-id { display:flex; align-items:center; gap:10px; color:var(--ink); }
+  .pn-id svg { width:26px; height:26px; margin-left:-6px; }
+  .pn-x { background:none; border:0; cursor:pointer; color:var(--ink-mid); min-height:44px; padding:0 0 0 16px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase; transition:transform .18s var(--studio); }
+  html:not(.anim) .pn-x, html:not(.anim) .pn-set { display:none; }
+  .pn-thesis { font-family:var(--display); font-weight:300; font-size:34px; line-height:1; margin:26px 0 14px; color:var(--ink); }
+  .pn-thesis em { font-style:normal; color:var(--ink-dim); }
+  .pn-about { color:var(--ink-mid); max-width:34em; }
+  .pn-stats { display:grid; grid-template-columns:repeat(4,1fr); margin:24px 0 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .pn-stats div { padding:14px 0 14px; }
+  .pn-stats div + div { padding-left:12px; border-left:1px solid var(--line-soft); }
+  .pn-stats b { display:block; font-family:var(--mono); font-weight:400; font-size:22px; line-height:1; color:var(--ink); letter-spacing:0; }
+  .pn-stats span { display:block; margin-top:7px; color:var(--ink-dim); letter-spacing:.14em; }
+  .pn-h { color:var(--ink-dim); margin:28px 0 4px; }
+  .pn-row { display:grid; grid-template-columns:86px 1fr; gap:14px; padding:10px 0; border-top:1px solid var(--line-soft); align-items:baseline; }
+  .pn-row dt { font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); }
+  .pn-row dd { color:var(--ink-mid); }
+  .pn-row dd a { color:var(--ink); border-bottom:1px solid var(--ink-dim); }
+  .sws { display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .sws span { display:inline-flex; align-items:center; gap:7px; font-family:var(--mono); font-size:10px; }
+  .sws i { width:14px; height:14px; display:block; border:1px solid var(--line); }
+  .seg { display:inline-flex; border:1px solid var(--line); }
+  .seg button { background:none; border:0; cursor:pointer; min-height:36px; padding:0 14px; color:var(--ink-dim);
+    font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; transition:transform .18s var(--studio); }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--bg); }
+  .pn-req { display:inline-block; margin-top:26px; background:var(--ink); color:var(--bg); padding:15px 20px;
+    font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-transform:uppercase; }
+  html.nograin body::after { display:none; }
+  html.nomo *, html.nomo *::before, html.nomo *::after { transition:none !important; animation:none !important; }
+  html.lock { overflow:hidden; }
+
+  @media (max-width:760px) {
+    html.anim .rooms { align-items:flex-start; }
+    .rm-in { grid-template-columns:1fr; grid-template-areas:"top" "id" "spec"; padding-bottom:30px; }
+    .rm-top { padding-bottom:26px; }
+    .rm-name { margin-top:20px; }
+    .rm .spec { margin-top:34px; }
+    .chan button { flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:6px; letter-spacing:.14em;
+      padding-top:10px; padding-bottom:9px; line-height:1.3; }
+    .chan .c-no { display:none; }
+  }
+  .chan-in { grid-template-columns:repeat(4,1fr); }
+  .ix-in { padding-top:22px; padding-bottom:34px; }
+  .ix-in .tiles { grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
+  .tile.live { color:var(--ink); }
+  .tile.live .t-glyph { opacity:1; overflow:visible; }
+  .tile.live .t-dm { opacity:1; color:var(--ink-mid); }
+  .tile .t-dm b { font-weight:400; color:var(--accent); }
+  @media (max-width:760px) { .ix-in .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+    .chan button + button { padding-left:10px; } }
+  /* channel bar lives at the top, under the masthead, and sticks there */
+  html.anim .chan { top:0; bottom:auto; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding-bottom:0;
+    margin-top:14px; }
+  .chan button[aria-selected="true"] { box-shadow:inset 0 -2px 0 var(--ink); }
+  .chan button { min-height:54px; }
+  html.anim .rooms { align-items:flex-start; }
+  .rm-in { padding-top:clamp(26px,6vh,64px); }
+  @media print { .chan, .scrim, .ctl, .pn-x, .pn-set { display:none !important; } }
 </style>
 </head>
 <body>
-  <header class="wrap">
-    <div class="mast-row">
-      <h1 class="wm">backfield<span class="dot">.</span>io</h1>
-      <button class="mini-mark bf-mark" aria-label="Studio info" aria-expanded="false" aria-controls="colo" onclick="tC(this)">
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <g class="lines">
-            <g class="lw lw1"><rect x="38" y="28" width="4" height="64"/></g>
-            <g class="lw lw2"><rect x="57" y="28" width="6" height="64"/></g>
-            <g class="lw lw3"><rect x="78" y="28" width="4" height="64"/></g>
-          </g>
-        </svg>
-      </button>
-    </div>
-    <div class="colo" id="colo">
-      <div class="colo-inner">
-        <div class="crow"><span class="ck">Studio</span><span class="cv">Backfield · Est. 2026</span></div>
-        <div class="crow"><span class="ck">Build</span><span class="cv">Single file · Offline · No accounts</span></div>
-        <div class="crow"><span class="ck">Contact</span><span class="cv"><a href="mailto:dan@backfield.io">dan@backfield.io</a></span></div>
+  <div class="stage" id="stage">
+    <header class="wrap">
+      <div class="mast-row">
+        <h1 class="wm">backfield<span class="dot">.</span>io</h1>
+        <button class="mini-mark bf-mark" id="markBtn" aria-label="About this site and settings" aria-expanded="false" aria-controls="panel">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <g class="lines">
+              <g class="lw lw1"><rect x="38" y="28" width="4" height="64"/></g>
+              <g class="lw lw2"><rect x="57" y="28" width="6" height="64"/></g>
+              <g class="lw lw3"><rect x="78" y="28" width="4" height="64"/></g>
+            </g>
+          </svg>
+        </button>
       </div>
-    </div>
-    <div class="open">
-      <p class="thesis">Small software,<br><em>considered.</em></p>
-      <nav class="jump" aria-label="Live apps">
-        <a href="#dugout" style="--sw:#1d4a37;--i:0"><i></i><span class="lbl">Dugout</span><span class="lbl j-live">Live</span></a>
-        <a href="#fore" style="--sw:#e8e6dc;--i:1"><i></i><span class="lbl">Fore</span><span class="lbl j-live">Live</span></a>
-        <a href="#field-camera" style="--sw:#ef7636;--i:2"><i></i><span class="lbl">Field Camera</span><span class="lbl j-live">Live</span></a>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <section class="room" id="dugout" style="--g:#1d4a37;--ink:#f1ead6;--ink-mid:#cfd0bd;--ink-dim:#bac0ad;--accent:#f2c94c;--line:#65806d;--line-soft:#436754" aria-label="Dugout">
-      <div class="wrap room-in">
-        <div class="r-top lbl"><span class="r-meta"><span>01</span><span>Stats · Baseball</span></span><span class="r-live">Live</span></div>
-        <svg class="p-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
-        <div class="spec">
-          <table class="sc" aria-label="Sample linescore">
+    </header>
+    <nav class="chan" aria-label="Live apps">
+      <div class="wrap"><div class="chan-in" role="tablist">
+          <button role="tab" aria-selected="true" aria-controls="dugout" data-app="dugout"><svg class="c-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span>Dugout</span><span class="c-no">01</span></button>
+          <button role="tab" aria-selected="false" aria-controls="fore" data-app="fore"><svg class="c-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="48" height="48"/><rect x="15" y="15" width="30" height="30"/></svg><span>Fore</span><span class="c-no">02</span></button>
+          <button role="tab" aria-selected="false" aria-controls="field-camera" data-app="field-camera"><svg class="c-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg><span>Field Camera</span><span class="c-no">05</span></button>
+          <button role="tab" aria-selected="false" aria-controls="index" data-app="index"><svg class="c-mark" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><rect x="38" y="28" width="4" height="64"/><rect x="57" y="28" width="6" height="64"/><rect x="78" y="28" width="4" height="64"/></svg><span>All apps</span><span class="c-no">14</span></button>
+      </div></div>
+    </nav>
+    <main class="rooms">
+      <div style="width:100%">
+        <section class="rm on" id="dugout" role="tabpanel" aria-label="Dugout" data-g="#1d4a37" style="--g:#1d4a37;--ink:#f1ead6;--ink-mid:#cfd0bd;--ink-dim:#bac0ad;--accent:#f2c94c;--line:#65806d;--line-soft:#436754">
+          <div class="wrap rm-in">
+            <div class="rm-top lbl"><span class="r-meta"><span>01</span><span>Stats · Baseball</span></span><span class="r-live">Live</span></div>
+            <div class="rm-id">
+              <svg class="p-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>
+              <h2 class="rm-name">Dugout</h2>
+              <p class="rm-line">Lineups, scoring and pitch counts for youth baseball. Built for the coach holding a clipboard in one hand.</p>
+              <div class="rm-links"><a class="r-open" href="/dugout/">Open Dugout →</a><a class="r-about" href="/dugout/about/">About</a></div>
+            </div>
+            <div class="spec">
+          <div class="try lbl">Try it — keep score</div>
+          <table class="sc" id="dgT" aria-label="Linescore">
             <thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th class="sep">R</th><th>H</th><th>E</th></tr></thead>
             <tbody>
               <tr><td>Vis</td><td>0</td><td>1</td><td>0</td><td>2</td><td>0</td><td>0</td><td class="sep tot">3</td><td>5</td><td>1</td></tr>
-              <tr class="hot"><td>Home</td><td>1</td><td>0</td><td>2</td><td>0</td><td>1</td><td>–</td><td class="sep tot">4</td><td>7</td><td>0</td></tr>
+              <tr class="hot"><td>Home</td><td>1</td><td>0</td><td>2</td><td>0</td><td>1</td><td>0</td><td class="sep tot">4</td><td>7</td><td>0</td></tr>
             </tbody>
           </table>
-          <div class="readout"><span>Pitches<b>47</b></span><span>Inning<b>B6</b></span><span>Outs<b>2</b></span></div>
-          <div class="spec-cap lbl"><span>Specimen</span><span>Linescore</span></div>
-        </div>
-        <h2 class="r-name">Dugout</h2>
-        <p class="r-line">Lineups, scoring and pitch counts for youth baseball. Built for the coach holding a clipboard in one hand.</p>
-        <div class="r-links"><a class="r-about" href="/dugout/about/">About</a><a class="r-open" href="/dugout/">Open Dugout →</a></div>
-      </div>
-    </section>
-    <section class="room" id="fore" style="--g:#e8e6dc;--ink:#1c2a22;--ink-mid:#3d4840;--ink-dim:#515b52;--accent:#7a5812;--line:#a3a69d;--line-soft:#c3c4bb" aria-label="Fore">
-      <div class="wrap room-in">
-        <div class="r-top lbl"><span class="r-meta"><span>02</span><span>Stats · Golf</span></span><span class="r-live">Live</span></div>
-        <svg class="p-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="48" height="48"/><rect x="15" y="15" width="30" height="30"/></svg>
-        <div class="spec">
-          <table class="sc" aria-label="Sample scorecard, front nine">
+          <div class="readout" aria-live="polite"><span>Pitches<b id="dgP">47</b></span><span>Inning<b id="dgI">B6</b></span><span>Outs<b id="dgO">2</b></span></div>
+          <div class="ctl"><button data-dg="pitch">Pitch</button><button data-dg="hit">Hit</button><button data-dg="run">Run</button><button class="solid" data-dg="out">Out</button></div>
+            </div>
+          </div>
+        </section>
+        <section class="rm" id="fore" role="tabpanel" aria-label="Fore" data-g="#e8e6dc" style="--g:#e8e6dc;--ink:#1c2a22;--ink-mid:#3d4840;--ink-dim:#515b52;--accent:#7a5812;--line:#a3a69d;--line-soft:#c3c4bb">
+          <div class="wrap rm-in">
+            <div class="rm-top lbl"><span class="r-meta"><span>02</span><span>Stats · Golf</span></span><span class="r-live">Live</span></div>
+            <div class="rm-id">
+              <svg class="p-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="48" height="48"/><rect x="15" y="15" width="30" height="30"/></svg>
+              <h2 class="rm-name">Fore</h2>
+              <p class="rm-line">A golf scorecard. Hole by hole, putts and fairways if you want them, the round kept when you walk off.</p>
+              <div class="rm-links"><a class="r-open" href="/fore/">Open Fore →</a><a class="r-about" href="/fore/about/">About</a></div>
+            </div>
+            <div class="spec">
+          <div class="try lbl">Try it — tap a score</div>
+          <table class="sc" id="frT" aria-label="Scorecard, front nine">
             <thead><tr><th>Hole</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th class="sep">Out</th></tr></thead>
             <tbody>
               <tr><td>Par</td><td>4</td><td>3</td><td>5</td><td>4</td><td>4</td><td>3</td><td>4</td><td>5</td><td>4</td><td class="sep">36</td></tr>
               <tr class="hot"><td>Score</td><td>4</td><td>3</td><td><span class="mk bd">4</span></td><td><span class="mk">5</span></td><td>4</td><td>3</td><td><span class="mk">5</span></td><td>5</td><td>4</td><td class="sep tot">37</td></tr>
             </tbody>
           </table>
-          <div class="readout"><span>To par<b>+1</b></span><span>Putts<b>16</b></span></div>
-          <div class="spec-cap lbl"><span>Specimen</span><span>Front nine</span></div>
-        </div>
-        <h2 class="r-name">Fore</h2>
-        <p class="r-line">A golf scorecard. Hole by hole, putts and fairways if you want them, the round kept when you walk off.</p>
-        <div class="r-links"><a class="r-about" href="/fore/about/">About</a><a class="r-open" href="/fore/">Open Fore →</a></div>
-      </div>
-    </section>
-    <section class="room" id="field-camera" style="--g:#ef7636;--ink:#16120f;--ink-mid:#251912;--ink-dim:#342014;--accent:#16120f;--line:#a55429;--line-soft:#c8642f" aria-label="Field Camera">
-      <div class="wrap room-in">
-        <div class="r-top lbl"><span class="r-meta"><span>05</span><span>Field · Photos</span></span><span class="r-live">Live</span></div>
-        <svg class="p-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
-        <div class="spec">
-          <div class="vf" role="img" aria-label="Sample viewfinder frame"><i></i><i></i><i></i><i></i><em>0042 · 12.16.26 · 14:32</em></div>
-          <div class="spec-cap lbl"><span>Specimen</span><span>Frame</span></div>
-        </div>
-        <h2 class="r-name">Field Camera</h2>
-        <p class="r-line">Site photos with location and compass heading burned in. What you saw, and where you stood.</p>
-        <div class="r-links"><a class="r-about" href="/field-camera/about/">About</a><a class="r-open" href="/field-camera/">Open Field Camera →</a></div>
-      </div>
-    </section>
-
-    <section class="wrap bench" aria-label="Apps in progress">
-      <div class="eyebrow lbl"><span>In progress</span><span>11</span></div>
-      <ul class="tiles">
-        <li><a class="tile" href="/bench/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="36" width="4" height="48"/><rect x="52" y="28" width="6" height="64"/><rect x="70" y="36" width="4" height="48"/><rect x="86" y="44" width="4" height="32"/></svg><span><span class="t-nm">Bench</span><span class="t-dm">Basketball</span></span></a></li>
-        <li><a class="tile" href="/walk/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="32" y="28" width="4" height="28"/><rect x="46" y="38" width="4" height="44"/><rect x="60" y="48" width="4" height="60"/><rect x="74" y="38" width="4" height="44"/><rect x="88" y="28" width="4" height="28"/></svg><span><span class="t-nm">Walk</span><span class="t-dm">Field reports</span></span></a></li>
-        <li><a class="tile" href="/aerial/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="24"/><rect x="34" y="68" width="4" height="24"/><rect x="57" y="28" width="6" height="64"/><rect x="80" y="28" width="4" height="24"/><rect x="80" y="68" width="4" height="24"/></svg><span><span class="t-nm">Aerial</span><span class="t-dm">Site imagery</span></span></a></li>
-        <li><a class="tile" href="/field-reference/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="48" y="28" width="4" height="64"/><rect x="62" y="28" width="4" height="64"/><rect x="76" y="28" width="4" height="64"/><rect x="90" y="28" width="4" height="64"/></svg><span><span class="t-nm">Field Reference</span><span class="t-dm">Practice</span></span></a></li>
-        <li><a class="tile" href="/wind-rose/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="57" y="28" width="6" height="64"/><rect x="38" y="50" width="4" height="20"/><rect x="78" y="50" width="4" height="20"/><rect x="45" y="41" width="4" height="34"/><rect x="71" y="41" width="4" height="34"/></svg><span><span class="t-nm">Wind Rose</span><span class="t-dm">Climate</span></span></a></li>
-        <li><a class="tile" href="/punch/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="40" y="28" width="6" height="64"/><rect x="58" y="28" width="6" height="20"/><rect x="58" y="72" width="6" height="20"/><rect x="76" y="28" width="6" height="64"/></svg><span><span class="t-nm">Punch</span><span class="t-dm">Time</span></span></a></li>
-        <li><a class="tile" href="/stub/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="48" y="28" width="4" height="64"/><rect x="62" y="28" width="4" height="64"/><rect x="76" y="28" width="10" height="64"/></svg><span><span class="t-nm">Stub</span><span class="t-dm">Expenses</span></span></a></li>
-        <li><a class="tile" href="/span/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="30" y="28" width="4" height="64"/><rect x="44" y="38" width="4" height="44"/><rect x="58" y="38" width="4" height="44"/><rect x="72" y="38" width="4" height="44"/><rect x="86" y="28" width="4" height="64"/></svg><span><span class="t-nm">Span</span><span class="t-dm">Schedule</span></span></a></li>
-        <li><a class="tile" href="/folio/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="40" y="28" width="4" height="64"/><rect x="55" y="28" width="6" height="64"/><rect x="70" y="34" width="4" height="52"/></svg><span><span class="t-nm">Folio</span><span class="t-dm">Notes</span></span></a></li>
-        <li><a class="tile" href="/lattice/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="50" y="28" width="4" height="64"/><rect x="66" y="28" width="4" height="64"/><rect x="82" y="28" width="4" height="64"/></svg><span><span class="t-nm">Lattice</span><span class="t-dm">3D sketch</span></span></a></li>
-        <li><a class="tile" href="/vellum/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="38" y="34" width="4" height="52"/><rect x="57" y="28" width="10" height="64"/><rect x="78" y="34" width="4" height="52"/></svg><span><span class="t-nm">Vellum</span><span class="t-dm">Render prompts</span></span></a></li>
-      </ul>
-    </section>
-
-    <section class="wrap" aria-label="Log">
-      <div class="notes"><div class="notes-grid">
-        <article>
-          <div class="e-meta lbl"><span>Log</span><span>06.24.26</span></div>
-          <h2 class="e-title">Why a studio</h2>
-          <div class="e-body">
-            <p>Backfield started as a way to stop losing things: lineups on napkins, hours in my head, punch lists living in photos.</p>
-            <p>I'm an architect during the week and a dad at the ballpark on the weekend — both jobs are mostly details.</p>
-            <p>The apps are the things I kept wishing I could find, built mostly out of frustration with big companies that have no taste.</p>
-            <p><strong>One file each, offline, nothing to sign up for.</strong> Stats, field, reference, organize, design.</p>
+          <div class="readout" aria-live="polite"><span>To par<b id="frP">+1</b></span><span>Birdies<b id="frB">1</b></span><span>Bogeys<b id="frG">2</b></span></div>
+            </div>
           </div>
-        </article>
-        <aside class="margin">
-          <div class="lbl">About</div>
-          <p>Backfield is a small independent software studio that builds considered, single-purpose tools — fast, offline-first apps that do one thing well with no accounts, no cloud, and no subscriptions. Founded 2026.</p>
-        </aside>
-      </div></div>
-    </section>
+        </section>
+        <section class="rm" id="field-camera" role="tabpanel" aria-label="Field Camera" data-g="#ef7636" style="--g:#ef7636;--ink:#16120f;--ink-mid:#251912;--ink-dim:#342014;--accent:#16120f;--line:#a55429;--line-soft:#c8642f">
+          <div class="wrap rm-in">
+            <div class="rm-top lbl"><span class="r-meta"><span>05</span><span>Field · Photos</span></span><span class="r-live">Live</span></div>
+            <div class="rm-id">
+              <svg class="p-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+              <h2 class="rm-name">Field Camera</h2>
+              <p class="rm-line">Site photos with location and compass heading burned in. What you saw, and where you stood.</p>
+              <div class="rm-links"><a class="r-open" href="/field-camera/">Open Field Camera →</a><a class="r-about" href="/field-camera/about/">About</a></div>
+            </div>
+            <div class="spec">
+          <div class="try lbl">Try it — aim, then shoot</div>
+          <div class="vf" id="fcV"><i></i><i></i><i></i><i></i><b class="hd" id="fcH">214° SW</b><em id="fcC">0042 · 214° SW</em></div>
+          <div class="ctl"><button class="solid" id="fcS">Shutter</button></div>
+          <ol class="pins" id="fcL" aria-live="polite"><li>Saved 0042 · 214° SW</li></ol>
+            </div>
+          </div>
+        </section>
+        <section class="rm" id="index" role="tabpanel" aria-label="All apps" data-g="#14171b" style="--g:#14171b;--ink:#c5c8cd;--ink-mid:#9aa1ab;--ink-dim:#7d848f;--accent:#5d8a64;--line:rgba(197,200,205,0.14);--line-soft:rgba(197,200,205,0.08)">
+          <div class="wrap ix-in">
+            <div class="eyebrow lbl"><span>All apps</span><span>03 live · 11 in progress</span></div>
+            <ul class="tiles">
+              <li><a class="tile live" href="/dugout/"><svg class="t-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 L21 12 L12 21 L3 12 Z"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span><span class="t-nm">Dugout</span><span class="t-dm">Baseball · <b>Live</b></span></span></a></li>
+              <li><a class="tile live" href="/fore/"><svg class="t-glyph" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="48" height="48"/><rect x="15" y="15" width="30" height="30"/></svg><span><span class="t-nm">Fore</span><span class="t-dm">Golf · <b>Live</b></span></span></a></li>
+              <li><a class="tile" href="/bench/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="36" width="4" height="48"/><rect x="52" y="28" width="6" height="64"/><rect x="70" y="36" width="4" height="48"/><rect x="86" y="44" width="4" height="32"/></svg><span><span class="t-nm">Bench</span><span class="t-dm">Basketball</span></span></a></li>
+              <li><a class="tile" href="/walk/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="32" y="28" width="4" height="28"/><rect x="46" y="38" width="4" height="44"/><rect x="60" y="48" width="4" height="60"/><rect x="74" y="38" width="4" height="44"/><rect x="88" y="28" width="4" height="28"/></svg><span><span class="t-nm">Walk</span><span class="t-dm">Field reports</span></span></a></li>
+              <li><a class="tile live" href="/field-camera/"><svg class="t-glyph" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg><span><span class="t-nm">Field Camera</span><span class="t-dm">Photos · <b>Live</b></span></span></a></li>
+              <li><a class="tile" href="/aerial/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="24"/><rect x="34" y="68" width="4" height="24"/><rect x="57" y="28" width="6" height="64"/><rect x="80" y="28" width="4" height="24"/><rect x="80" y="68" width="4" height="24"/></svg><span><span class="t-nm">Aerial</span><span class="t-dm">Site imagery</span></span></a></li>
+              <li><a class="tile" href="/field-reference/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="48" y="28" width="4" height="64"/><rect x="62" y="28" width="4" height="64"/><rect x="76" y="28" width="4" height="64"/><rect x="90" y="28" width="4" height="64"/></svg><span><span class="t-nm">Field Reference</span><span class="t-dm">Practice</span></span></a></li>
+              <li><a class="tile" href="/wind-rose/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="57" y="28" width="6" height="64"/><rect x="38" y="50" width="4" height="20"/><rect x="78" y="50" width="4" height="20"/><rect x="45" y="41" width="4" height="34"/><rect x="71" y="41" width="4" height="34"/></svg><span><span class="t-nm">Wind Rose</span><span class="t-dm">Climate</span></span></a></li>
+              <li><a class="tile" href="/punch/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="40" y="28" width="6" height="64"/><rect x="58" y="28" width="6" height="20"/><rect x="58" y="72" width="6" height="20"/><rect x="76" y="28" width="6" height="64"/></svg><span><span class="t-nm">Punch</span><span class="t-dm">Time</span></span></a></li>
+              <li><a class="tile" href="/stub/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="48" y="28" width="4" height="64"/><rect x="62" y="28" width="4" height="64"/><rect x="76" y="28" width="10" height="64"/></svg><span><span class="t-nm">Stub</span><span class="t-dm">Expenses</span></span></a></li>
+              <li><a class="tile" href="/span/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="30" y="28" width="4" height="64"/><rect x="44" y="38" width="4" height="44"/><rect x="58" y="38" width="4" height="44"/><rect x="72" y="38" width="4" height="44"/><rect x="86" y="28" width="4" height="64"/></svg><span><span class="t-nm">Span</span><span class="t-dm">Schedule</span></span></a></li>
+              <li><a class="tile" href="/folio/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="40" y="28" width="4" height="64"/><rect x="55" y="28" width="6" height="64"/><rect x="70" y="34" width="4" height="52"/></svg><span><span class="t-nm">Folio</span><span class="t-dm">Notes</span></span></a></li>
+              <li><a class="tile" href="/lattice/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="34" y="28" width="4" height="64"/><rect x="50" y="28" width="4" height="64"/><rect x="66" y="28" width="4" height="64"/><rect x="82" y="28" width="4" height="64"/></svg><span><span class="t-nm">Lattice</span><span class="t-dm">3D sketch</span></span></a></li>
+              <li><a class="tile" href="/vellum/"><svg class="t-glyph" viewBox="20 20 80 80" fill="currentColor" aria-hidden="true"><rect x="38" y="34" width="4" height="52"/><rect x="57" y="28" width="10" height="64"/><rect x="78" y="34" width="4" height="52"/></svg><span><span class="t-nm">Vellum</span><span class="t-dm">Render prompts</span></span></a></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 
-    <section class="wrap" aria-label="Request">
-      <div class="ask">
+  <section class="wrap" aria-label="Log">
+    <div class="notes"><div class="notes-grid" style="grid-template-columns:minmax(0,1fr)">
+      <article>
+        <div class="e-meta lbl"><span>Log</span><span>06.24.26</span></div>
+        <h2 class="e-title">Why a studio</h2>
+        <div class="e-body">
+          <p>Backfield started as a way to stop losing things: lineups on napkins, hours in my head, punch lists living in photos.</p>
+          <p>I'm an architect during the week and a dad at the ballpark on the weekend — both jobs are mostly details.</p>
+          <p>The apps are the things I kept wishing I could find, built mostly out of frustration with big companies that have no taste.</p>
+          <p><strong>One file each, offline, nothing to sign up for.</strong> Stats, field, reference, organize, design.</p>
+        </div>
+      </article>
+    </div></div>
+  </section>
+
+  <section class="wrap" id="request" aria-label="Request">
+    <div class="ask">
       <div class="lbl" style="color:var(--ink-dim)">Request</div>
       <p class="ask-intro">Tap the underlined words. It writes the email; you send it.</p>
       <p class="madlib">
@@ -429,13 +567,63 @@
         <span class="ask-hint" id="askHint">Opens your mail app. Nothing leaves this page.</span>
         <a class="ask-plain" href="mailto:dan@backfield.io?subject=Backfield%20Request">Or just email me →</a>
       </div>
-      </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
   <footer class="wrap">
     <div class="foot lbl"><a href="mailto:dan@backfield.io">dan@backfield.io</a><span>Backfield · 2026</span></div>
   </footer>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="panel" id="panel" aria-label="About this site">
+    <div class="pn-in">
+      <div class="pn-head">
+        <span class="pn-id lbl"><svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true"><rect x="38" y="28" width="4" height="64"/><rect x="57" y="28" width="6" height="64"/><rect x="78" y="28" width="4" height="64"/></svg><span>Backfield</span></span>
+        <button class="pn-x" id="pnX">Close</button>
+      </div>
+      <p class="pn-thesis">Small software,<br><em>considered.</em></p>
+      <p class="pn-about">Backfield is a small independent software studio that builds considered, single-purpose tools — fast, offline-first apps that do one thing well with no accounts, no cloud, and no subscriptions. Founded 2026.</p>
+      <div class="pn-stats">
+        <div><b>03</b><span class="lbl">Live</span></div>
+        <div><b>11</b><span class="lbl">In progress</span></div>
+        <div><b>01</b><span class="lbl">File each</span></div>
+        <div><b>00</b><span class="lbl">Accounts</span></div>
+      </div>
+
+      <div class="pn-h lbl">Studio</div>
+      <dl>
+        <div class="pn-row"><dt>Maker</dt><dd>Dan — an architect during the week, at the ballpark on the weekend.</dd></div>
+        <div class="pn-row"><dt>Contact</dt><dd><a href="mailto:dan@backfield.io">dan@backfield.io</a></dd></div>
+      </dl>
+
+      <div class="pn-h lbl">Apps</div>
+      <dl>
+        <div class="pn-row"><dt>Build</dt><dd>One HTML file per app. No frameworks to load, nothing to install from a store.</dd></div>
+        <div class="pn-row"><dt>Offline</dt><dd>Each app keeps working without a signal once it has been opened.</dd></div>
+        <div class="pn-row"><dt>Data</dt><dd>No accounts. What you enter is stored on your own device.</dd></div>
+        <div class="pn-row"><dt>Install</dt><dd>Open an app, then Share → Add to Home Screen.</dd></div>
+      </dl>
+
+      <div class="pn-h lbl">Site</div>
+      <dl>
+        <div class="pn-row"><dt>Privacy</dt><dd>No cookies and no analytics on this page. Fonts load from Google Fonts.</dd></div>
+        <div class="pn-row"><dt>Type</dt><dd>IBM Plex — Sans Condensed, Sans, Mono.</dd></div>
+        <div class="pn-row"><dt>Colour</dt><dd class="sws"><span><i style="background:#14171b"></i>Studio #14171b</span><span><i style="background:#1d4a37"></i>Dugout #1d4a37</span><span><i style="background:#e8e6dc"></i>Fore #e8e6dc</span><span><i style="background:#ef7636"></i>Field Camera #ef7636</span><span><i style="background:#5d8a64"></i>Fern #5d8a64</span></dd></div>
+        <div class="pn-row"><dt>Mark</dt><dd>Three field lines; the middle one is heavier.</dd></div>
+        <div class="pn-row"><dt>Hosting</dt><dd>GitHub Pages · updated 12.16.26</dd></div>
+      </dl>
+
+      <div class="pn-set">
+        <div class="pn-h lbl">Display</div>
+        <dl>
+          <div class="pn-row"><dt>Grain</dt><dd><span class="seg"><button data-opt="bf-grain" data-v="on" aria-pressed="true">On</button><button data-opt="bf-grain" data-v="off" aria-pressed="false">Off</button></span></dd></div>
+          <div class="pn-row"><dt>Motion</dt><dd><span class="seg"><button data-opt="bf-motion" data-v="on" aria-pressed="true">On</button><button data-opt="bf-motion" data-v="off" aria-pressed="false">Off</button></span></dd></div>
+        </dl>
+      </div>
+
+      <a class="pn-req" id="pnReq" href="#request">Request an app →</a>
+    </div>
+  </aside>
 <script>document.documentElement.classList.add("anim","fp");
 setTimeout(function(){document.documentElement.classList.remove("fp");},1200);
 var CYC = {
@@ -463,33 +651,138 @@ function askGo(){
   window.location.href = 'mailto:dan@backfield.io?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join(NL));
   document.getElementById('askHint').textContent = 'Opening your mail app…';
 }
-function tC(b){
-  var p=document.getElementById('colo');
-  var o=!p.classList.contains('open');
-  p.classList.toggle('open',o);
-  b.classList.toggle('expanded',o);
-  p.style.height=(o?p.firstElementChild.scrollHeight:0)+'px';
-  b.setAttribute('aria-expanded',o);
+
+var $ = function(id){ return document.getElementById(id); };
+var H = document.documentElement;
+var store = { get:function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+              set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+
+/* ── stage ── */
+var stage = $('stage'), rooms = [].slice.call(document.querySelectorAll('.rm')), tabs = [].slice.call(document.querySelectorAll('.chan button'));
+function draw(svg){
+  if(!svg || H.classList.contains('nomo') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  [].forEach.call(svg.children, function(s, i){
+    if(!s.getTotalLength || s.getAttribute('stroke') === 'none') return;
+    var L = s.getTotalLength();
+    s.style.transition = 'none'; s.style.strokeDasharray = L; s.style.strokeDashoffset = L;
+    s.getBoundingClientRect();
+    s.style.transition = 'stroke-dashoffset .55s cubic-bezier(.22,1,.36,1) ' + (i*90) + 'ms';
+    s.style.strokeDashoffset = 0;
+    setTimeout(function(){ s.style.transition = ''; s.style.strokeDasharray = ''; s.style.strokeDashoffset = ''; }, 800 + i*90);
+  });
 }
+function show(slug, quiet){
+  var room = $(slug); if(!room || !room.classList.contains('rm')) return;
+  rooms.forEach(function(r){ r.classList.toggle('on', r === room); });
+  tabs.forEach(function(t){ t.setAttribute('aria-selected', t.dataset.app === slug ? 'true' : 'false'); });
+  stage.style.cssText = room.getAttribute('style');
+  var m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', room.dataset.g);
+  draw(room.querySelector('.p-mark'));
+  if(!quiet){ try { history.replaceState(null, '', '#' + slug); } catch(e){} }
+}
+tabs.forEach(function(t, i){
+  t.addEventListener('click', function(){ show(t.dataset.app); });
+  t.addEventListener('keydown', function(e){
+    var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if(!d) return;
+    var n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); show(n.dataset.app);
+  });
+});
+show((location.hash || '').slice(1) && $((location.hash || '').slice(1)) && $((location.hash || '').slice(1)).classList.contains('rm') ? location.hash.slice(1) : rooms[0].id, true);
+
+/* ── Dugout toy ── */
 (function(){
-  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduced || !('IntersectionObserver' in window)) return;
-  var io = new IntersectionObserver(function(es){
-    es.forEach(function(e){
-      if(!e.isIntersecting) return;
-      io.unobserve(e.target);
-      [].forEach.call(e.target.children, function(s, i){
-        if(!s.getTotalLength || s.getAttribute('stroke')==='none') return;
-        var L = s.getTotalLength();
-        s.style.strokeDasharray = L; s.style.strokeDashoffset = L;
-        s.getBoundingClientRect();
-        s.style.transition = 'stroke-dashoffset .55s cubic-bezier(.22,1,.36,1) ' + (i*90) + 'ms';
-        s.style.strokeDashoffset = 0;
-        setTimeout(function(){ s.style.transition = ''; s.style.strokeDasharray = ''; s.style.strokeDashoffset = ''; }, 900 + i*90);
-      });
-    });
-  }, {threshold:.6});
-  [].forEach.call(document.querySelectorAll('.p-mark'), function(m){ io.observe(m); });
-})();</script>
+  var T = $('dgT'); if(!T) return;
+  var rows = T.tBodies[0].rows;
+  var S = { runs:[[0,1,0,2,0,0],[1,0,2,0,1,0]], hits:[5,7], errs:[1,0], inn:5, half:1, outs:2, pitches:47, done:false };
+  function sum(a){ var t = 0; for(var i = 0; i < a.length; i++) t += (a[i] || 0); return t; }
+  function render(){
+    for(var s = 0; s < 2; s++){
+      var c = rows[s].cells;
+      for(var i = 0; i < 6; i++){
+        var played = i < S.inn || (i === S.inn && (s <= S.half)) || S.done;
+        c[i+1].textContent = played ? S.runs[s][i] : '';
+        c[i+1].className = (!S.done && i === S.inn && s === S.half) ? 'cur' : '';
+      }
+      c[7].textContent = sum(S.runs[s]); c[8].textContent = S.hits[s]; c[9].textContent = S.errs[s];
+      rows[s].className = (!S.done && s === S.half) ? 'hot' : '';
+    }
+    $('dgP').textContent = S.pitches;
+    $('dgI').textContent = S.done ? 'Final' : (S.half ? 'B' : 'T') + (S.inn + 1);
+    $('dgO').textContent = S.done ? '–' : S.outs;
+  }
+  function act(k){
+    if(S.done){ S = { runs:[[0,0,0,0,0,0],[0,0,0,0,0,0]], hits:[0,0], errs:[0,0], inn:0, half:0, outs:0, pitches:0, done:false }; render(); return; }
+    if(k === 'pitch') S.pitches++;
+    if(k === 'hit'){ S.hits[S.half]++; S.pitches++; }
+    if(k === 'run') S.runs[S.half][S.inn]++;
+    if(k === 'out'){ S.pitches++; S.outs++;
+      if(S.outs === 3){ S.outs = 0; if(S.half === 0) S.half = 1; else { S.half = 0; S.inn++; } if(S.inn > 5){ S.inn = 5; S.half = 1; S.done = true; } } }
+    render();
+  }
+  [].forEach.call(document.querySelectorAll('[data-dg]'), function(b){ b.addEventListener('click', function(){ act(b.dataset.dg); }); });
+  render();
+})();
+
+/* ── Fore toy ── */
+(function(){
+  var T = $('frT'); if(!T) return;
+  var par = [4,3,5,4,4,3,4,5,4], sc = [4,3,4,5,4,3,5,5,4], cells = T.tBodies[0].rows[1].cells, btn = [];
+  function render(){
+    var tot = 0, bd = 0, bg = 0;
+    for(var i = 0; i < 9; i++){
+      var d = sc[i] - par[i]; tot += sc[i]; if(d < 0) bd++; if(d > 0) bg++;
+      var cls = d < 0 ? 'mk bd' : d === 1 ? 'mk' : d >= 2 ? 'mk dbl' : '';
+      btn[i].innerHTML = cls ? '<span class="' + cls + '">' + sc[i] + '</span>' : String(sc[i]);
+      btn[i].setAttribute('aria-label', 'Hole ' + (i+1) + ', par ' + par[i] + ', score ' + sc[i]);
+    }
+    cells[10].textContent = tot;
+    var p = tot - 36; $('frP').textContent = p === 0 ? 'E' : (p > 0 ? '+' : '−') + Math.abs(p);
+    $('frB').textContent = bd; $('frG').textContent = bg;
+  }
+  for(var i = 0; i < 9; i++){ (function(i){
+    var b = document.createElement('button'); b.type = 'button';
+    b.addEventListener('click', function(){ sc[i] = sc[i] >= par[i] + 2 ? par[i] - 1 : sc[i] + 1; render(); });
+    cells[i+1].textContent = ''; cells[i+1].appendChild(b); btn.push(b);
+  })(i); }
+  render();
+})();
+
+/* ── Field Camera toy ── */
+(function(){
+  var V = $('fcV'); if(!V) return;
+  var h = 214, n = 42, PTS = ['N','NE','E','SE','S','SW','W','NW'];
+  function pad(x, w){ x = String(x); while(x.length < w) x = '0' + x; return x; }
+  function label(){ return pad(h, 3) + '° ' + PTS[Math.round(h / 45) % 8]; }
+  function aim(e){ var r = V.getBoundingClientRect(); h = Math.max(0, Math.min(359, Math.round((e.clientX - r.left) / r.width * 359))); $('fcH').textContent = label(); }
+  V.addEventListener('pointermove', aim); V.addEventListener('pointerdown', aim);
+  $('fcS').addEventListener('click', function(){
+    n++; var t = pad(n, 4) + ' · ' + label();
+    $('fcC').textContent = t;
+    var li = document.createElement('li'); li.textContent = 'Saved ' + t;
+    var L = $('fcL'); L.insertBefore(li, L.firstChild); while(L.children.length > 3) L.removeChild(L.lastChild);
+  });
+})();
+
+/* ── panel ── */
+var panel = $('panel'), scrim = $('scrim'), markBtn = $('markBtn');
+function tP(open){
+  var o = typeof open === 'boolean' ? open : !panel.classList.contains('is-open');
+  panel.classList.toggle('is-open', o); scrim.classList.toggle('is-open', o); H.classList.toggle('lock', o);
+  markBtn.classList.toggle('expanded', o); markBtn.setAttribute('aria-expanded', o);
+  if(o) $('pnX').focus(); else markBtn.focus();
+}
+markBtn.addEventListener('click', function(){ tP(); });
+$('pnX').addEventListener('click', function(){ tP(false); });
+scrim.addEventListener('click', function(){ tP(false); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && panel.classList.contains('is-open')) tP(false); });
+$('pnReq').addEventListener('click', function(){ tP(false); });
+function setOpt(key, cls, off){
+  H.classList.toggle(cls, off); store.set(key, off ? 'off' : 'on');
+  [].forEach.call(document.querySelectorAll('[data-opt="' + key + '"]'), function(b){ b.setAttribute('aria-pressed', (b.dataset.v === 'off') === off ? 'true' : 'false'); });
+}
+[['bf-grain','nograin'],['bf-motion','nomo']].forEach(function(o){
+  [].forEach.call(document.querySelectorAll('[data-opt="' + o[0] + '"]'), function(b){ b.addEventListener('click', function(){ setOpt(o[0], o[1], b.dataset.v === 'off'); }); });
+  setOpt(o[0], o[1], store.get(o[0]) === 'off');
+});</script>
 </body>
 </html>
