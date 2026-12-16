@@ -176,8 +176,12 @@
   .pv-pages { display: flex; flex-direction: column; gap: 18px; align-items: center; }
   .pv-note { text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; color: var(--ink-mid); margin-top: 16px; }
   /* on-screen "paper" — mirrors the printed sheet (dark ink on white) */
-  .paper { width: 100%; max-width: 640px; aspect-ratio: 17 / 11; background: #fff; color: #000; padding: 26px 30px; position: relative; box-shadow: 0 8px 30px rgba(0,0,0,0.4); overflow: hidden; }
-  .paper-n { position: absolute; top: -14px; left: 0; font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); }
+  /* Paper is laid out at its real size in inches, then scaled down as a whole,
+     so type, map and margins keep the proportions they print at. */
+  .paper-fit { position: relative; }
+  .paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; color: #000; padding: 10mm; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,0.4); overflow: hidden; }
+  .paper-n { font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); align-self: flex-start; margin-bottom: -12px; }
+  #pageSeg { margin-top: 14px; }
   .paper .print-sheet { font-family: 'Space Mono', monospace; font-size: 9pt; line-height: 1.4; color: #000; }
   .paper .print-wordmark { font-family: 'Archivo', sans-serif; font-weight: 800; font-stretch: 125%; font-size: 13pt; line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
   .paper .print-eyebrow { font-size: 6.5pt; letter-spacing: 0.24em; text-transform: uppercase; margin: 2pt 0 0; }
@@ -333,6 +337,12 @@
   .style-seg:last-child { border-right: none; }
   .style-seg.active { color: #0c0c0d; background: var(--accent); }
   .map-container { flex: 1; position: relative; overflow: hidden; min-height: 200px; }
+  #mapCanvas { touch-action: none; }
+  .frame-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .frame-bar .seg { flex: 0 0 auto; }
+  .frame-bar .seg button { padding: 8px 8px; font-size: 9px; letter-spacing: 0.08em; }
+  .frame-scale { flex: 1; font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
+  .frame-bar .ctrl-btn { min-width: 0; white-space: nowrap; }
   #mapCanvas { display: block; }
   .shot-info { padding: 16px 20px max(env(safe-area-inset-bottom), 18px); border-top: 1px solid var(--line);
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
@@ -357,7 +367,6 @@
   /* ===== PRINT (Backfield convention) ===== */
   @media screen { .print-only { display: none !important; } }
   @media print {
-    @page { size: 17in 11in; margin: 10mm; }
     :root { --bg:#fff; --ink:#000; --ink-mid:#2a2a2a; --ink-dim:#555; --line:#000; --line-soft:#999; --accent:#000; }
     html, body { background:#fff !important; color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; margin:0; padding:0; overflow:visible !important; height:auto !important; }
     #app { position: static !important; display:block !important; }
@@ -382,6 +391,7 @@
     a[href]::after { content:none !important; }
   }
 </style>
+<style id="pageStyle">@media print { @page { size: 17in 11in; margin: 10mm; } }</style>
 </head>
 <body>
 <div id="app">
@@ -450,6 +460,14 @@
       <button class="style-seg" data-style="carto">Carto</button>
       <button class="style-seg" data-style="hot">Humanitarian</button>
       <button class="style-seg" data-style="cyclosm">CyclOSM</button>
+    </div>
+    <div class="frame-bar">
+      <div class="seg" id="frameSeg">
+        <button data-frame="fit">Fit photos</button>
+        <button data-frame="set">Set frame</button>
+      </div>
+      <div class="frame-scale num" id="frameScale">—</div>
+      <button class="ctrl-btn slim" id="frameHere">Center on me</button>
     </div>
     <div class="map-container"><canvas id="mapCanvas"></canvas></div>
     <div class="shot-info" id="shotInfo">
@@ -556,6 +574,11 @@
         <div class="h">Print</div>
         <div class="toggle-row"><div class="tl">Map<small>Page 1 · capture map</small></div><button class="tgl on" id="tgMap" data-k="map"></button></div>
         <div class="toggle-row"><div class="tl">Photos<small>Contact grid of captures</small></div><button class="tgl" id="tgPhotos" data-k="photos"></button></div>
+        <div class="seg" id="pageSeg">
+          <button data-page="11x17">11×17</button>
+          <button data-page="letter">Letter</button>
+        </div>
+        <div class="set-hint" id="pageHint"></div>
         <div class="set-row2" style="margin-top:14px">
           <button class="mini" id="previewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
           <button class="mini" id="printFromSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Print</button>
@@ -631,6 +654,13 @@ let loaded = false;
 // settings live in state.settings but are mirrored to these vars the app already uses
 let currentStyle = 'cyclosm', theme = '', printOpts = { map: true, photos: true };
 let zoomOffset = 0;   // user zoom nudge on top of the auto-fit (-2..+2)
+// Printed sheet. Landscape; the map fills the page under the header.
+const PAGES = { '11x17': { w: 17, h: 11, name: '11×17' }, letter: { w: 11, h: 8.5, name: 'Letter' } };
+let pageSize = '11x17';
+// Map frame: null fits the captures; otherwise a fixed centre and a paper
+// scale in feet per inch, so the printed map lands at a known scale.
+const FRAME_SCALES = [10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500, 1000];
+let mapFrame = null;   // { lat, lng, scale }
 let projectName = '';  // optional label for the survey, shown on print
 let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, save together
 // Batch is the default, but photos are never left to pile up indefinitely:
@@ -797,6 +827,10 @@ function normalize(raw) {
     useAerial: set.useAerial !== false,
     camMode: set.camMode === 'native' ? 'native' : 'app',
     stampStyle: STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
+    pageSize: set.pageSize === 'letter' ? 'letter' : '11x17',
+    mapFrame: (f => f && typeof f === 'object' && Number.isFinite(f.lat) && Math.abs(f.lat) < 85 &&
+      Number.isFinite(f.lng) && Math.abs(f.lng) <= 180 && FRAME_SCALES.includes(f.scale)
+      ? { lat: f.lat, lng: f.lng, scale: f.scale } : null)(set.mapFrame),
     showAlt: set.showAlt !== false
   };
   return s;
@@ -824,6 +858,7 @@ function load() {
   shots = state.shots; trash = state.trash; nextSeq = state.nextSeq;
   currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
   zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
+  pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
   saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
   useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
   save(state);            // write the migrated shape back
@@ -842,7 +877,7 @@ function load() {
   return state;
 }
 function currentState() {
-  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode, stampStyle } };
+  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode, stampStyle, pageSize, mapFrame } };
 }
 function save(state) {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state || currentState())); return true; }
@@ -963,7 +998,27 @@ function prefetchDialTile(lat, lng) {
 }
 
 let tilesOK = 0, tilesFailed = 0;
+const TILE_MAX_Z = 19;
 async function renderTilesTo(ctx, dx, dy, dw, dh, lat, lng, zoom) {
+  // A fixed paper scale lands between zoom levels: draw the next level up and
+  // scale it down, so the ground distance per pixel is exact.
+  // Large scales (1" = 10' on a full sheet) need more detail than tiles have:
+  // draw the deepest level small and enlarge it, so the scale still holds.
+  if (zoom > TILE_MAX_Z) {
+    const f = Math.pow(2, zoom - TILE_MAX_Z), t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(dw / f)); t.height = Math.max(1, Math.round(dh / f));
+    await renderTilesTo(t.getContext('2d'), 0, 0, t.width, t.height, lat, lng, TILE_MAX_Z);
+    ctx.drawImage(t, dx, dy, dw, dh);
+    return;
+  }
+  const zi = Math.ceil(zoom - 1e-6);
+  if (zi !== zoom) {
+    const f = Math.pow(2, zi - zoom), t = document.createElement('canvas');
+    t.width = Math.round(dw * f); t.height = Math.round(dh * f);
+    await renderTilesTo(t.getContext('2d'), 0, 0, t.width, t.height, lat, lng, zi);
+    ctx.drawImage(t, dx, dy, dw, dh);
+    return;
+  }
   const c = lonLatToTile(lng, lat, zoom);
   const hw = dw / 2 / TILE, hh = dh / 2 / TILE;
   const minX = Math.floor(c.x - hw) - 1, maxX = Math.floor(c.x + hw) + 1;
@@ -994,6 +1049,16 @@ function zoomForBounds(minLat, maxLat, minLng, maxLng, dw, dh) {
     if ((b.x - a.x) * TILE <= dw && (b.y - a.y) * TILE <= dh) return z;
   }
   return 1;
+}
+function tileToLonLat(x, y, z) {
+  const n = Math.pow(2, z), lng = x / n * 360 - 180;
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  return { lat, lng };
+}
+// ground metres per pixel at a zoom, and the zoom that gives a paper scale
+const mPerPxAt = (lat, z) => 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+function zoomForScale(lat, ftPerIn, pxPerIn) {
+  return Math.min(23, Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) / (ftPerIn * 0.3048 / pxPerIn)));
 }
 function projectAtZoom(lat, lng, cLat, cLng, zoom, dx, dy, dw, dh) {
   const c = lonLatToTile(cLng, cLat, zoom), p = lonLatToTile(lng, lat, zoom);
@@ -1724,7 +1789,7 @@ $('flipBtn').addEventListener('click', () => {
 
 function refreshMapBtn() {
   const n = shots.length;
-  $('mapBtn').disabled = n === 0;
+  $('mapBtn').disabled = false;   // the map also sets the print frame before the first shot
   $('mapBtn').innerHTML = `Map <span class="num">(${n})</span>`;
   syncReadout();
 }
@@ -1740,17 +1805,14 @@ $('mapBtn').addEventListener('click', () => {
 $('closeMapBtn').addEventListener('click', () => $('mapView').classList.remove('active'));
 
 // ── map zoom nudge (offset on top of the auto-fit; stays centred on the captures) ──
-function syncZoomBtns() {
-  $('zoomOut').disabled = zoomOffset <= ZOOM_MIN;
-  $('zoomIn').disabled  = zoomOffset >= ZOOM_MAX;
-}
+function syncZoomBtns() { syncFrameUI(); }
 function nudgeZoom(d) {
   const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoomOffset + d));
   if (next === zoomOffset) return;
-  zoomOffset = next; save(); syncZoomBtns(); drawMap();
+  zoomOffset = next; save(); drawMap();
 }
-$('zoomIn').addEventListener('click', () => nudgeZoom(1));
-$('zoomOut').addEventListener('click', () => nudgeZoom(-1));
+$('zoomIn').addEventListener('click', () => mapFrame ? stepScale(-1) : nudgeZoom(1));
+$('zoomOut').addEventListener('click', () => mapFrame ? stepScale(1) : nudgeZoom(-1));
 
 // ============================================================
 // SETTINGS overlay — Theme / Data / Danger
@@ -2118,9 +2180,10 @@ $('jsonFile').addEventListener('change', e => {
       shots = state.shots; trash = state.trash; nextSeq = state.nextSeq;
       currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
       zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
+  pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
       saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
       useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
-      save(state); syncCamModeUI(); syncStampUI();
+      save(state); syncCamModeUI(); syncStampUI(); syncPageUI();
       applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
@@ -2272,6 +2335,88 @@ function restoreShot(seq) {
   return true;
 }
 
+// ── map frame: what the printed map shows, and at what scale ──
+function frameRect(W, H) {
+  const { MW, MH } = sheetMap(), inset = 14;
+  const k = Math.min((W - inset * 2) / MW, (H - inset * 2) / MH);
+  const w = MW * k, h = MH * k;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+}
+// scale the sheet's map prints at right now, in feet per inch
+function printScale() {
+  if (mapFrame) return { ft: mapFrame.scale, exact: true };
+  const v = drawMap._view; if (!v || v.zoom === 1) return null;
+  const { MW, wi } = sheetMap();
+  // fit mode renders the print at MW wide with the screen's zoom logic re-run
+  // for MW x MH; estimate from the last print-shaped fit
+  const z = printFitZoom();
+  if (z == null) return null;
+  return { ft: Math.round(mPerPxAt(v.cLat, z) * MW / wi / 0.3048), exact: false };
+}
+function printFitZoom() {
+  const located = shots.filter(s => s.position); if (!located.length) return null;
+  const { MW, MH } = sheetMap();
+  let minLat = Math.min(...located.map(s => s.position.lat)), maxLat = Math.max(...located.map(s => s.position.lat));
+  let minLng = Math.min(...located.map(s => s.position.lng)), maxLng = Math.max(...located.map(s => s.position.lng));
+  const pLat = Math.max((maxLat - minLat) * 0.4, 0.0008), pLng = Math.max((maxLng - minLng) * 0.4, 0.0008);
+  return Math.max(1, Math.min(19, zoomForBounds(minLat - pLat, maxLat + pLat, minLng - pLng, maxLng + pLng, MW, MH) + zoomOffset));
+}
+function syncFrameUI() {
+  document.querySelectorAll('#frameSeg button').forEach(b => b.classList.toggle('on', (b.dataset.frame === 'set') === !!mapFrame));
+  const sc = printScale(), pg = PAGES[pageSize].name;
+  $('frameScale').textContent = sc ? `1"${sc.exact ? '=' : '≈'}${sc.ft}' · ${pg}` : `— · ${pg}`;
+  $('frameHere').style.display = mapFrame ? '' : 'none';
+  $('zoomOut').disabled = mapFrame ? mapFrame.scale >= FRAME_SCALES[FRAME_SCALES.length - 1] : zoomOffset <= ZOOM_MIN;
+  $('zoomIn').disabled  = mapFrame ? mapFrame.scale <= FRAME_SCALES[0] : zoomOffset >= ZOOM_MAX;
+}
+// Setting a frame starts from what the map shows now, at the nearest scale.
+function setFrame(on) {
+  if (!on) { mapFrame = null; save(); drawMap(); return; }
+  const v = drawMap._view, here = currentPosition;
+  const lat = v && v.zoom > 1 ? v.cLat : here ? here.lat : null;
+  const lng = v && v.zoom > 1 ? v.cLng : here ? here.lng : null;
+  if (lat == null) { showToast('No position yet — get a GPS fix to set the frame', 2600); return; }
+  const now = printScale();
+  const want = now ? now.ft : 40;
+  const scale = FRAME_SCALES.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+  mapFrame = { lat, lng, scale }; save(); drawMap();
+}
+function stepScale(d) {
+  const i = FRAME_SCALES.indexOf(mapFrame.scale), j = Math.max(0, Math.min(FRAME_SCALES.length - 1, i + d));
+  if (j === i) return;
+  mapFrame.scale = FRAME_SCALES[j]; save(); drawMap();
+}
+document.querySelectorAll('#frameSeg button').forEach(b => b.addEventListener('click', () => setFrame(b.dataset.frame === 'set')));
+$('frameHere').addEventListener('click', () => {
+  if (!currentPosition) { showToast('No position yet', 2000); return; }
+  mapFrame.lat = currentPosition.lat; mapFrame.lng = currentPosition.lng; save(); drawMap();
+});
+// Drag to move a set frame. The canvas follows the finger; the map is redrawn
+// at the new centre on release. A drag never counts as a tap on a pin.
+(function framePan() {
+  const cv = $('mapCanvas'); let start = null, moved = false;
+  cv.addEventListener('pointerdown', e => {
+    if (!mapFrame) return;
+    start = { x: e.clientX, y: e.clientY }; moved = false; cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 6) moved = true;
+    if (moved) cv.style.transform = `translate(${dx}px, ${dy}px)`;
+  });
+  const end = e => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null;
+    if (!moved) { cv.style.transform = ''; return; }
+    const v = drawMap._view, c = lonLatToTile(v.cLng, v.cLat, v.zoom);
+    const p = tileToLonLat(c.x - dx / TILE, c.y - dy / TILE, v.zoom);
+    mapFrame.lat = p.lat; mapFrame.lng = p.lng; save(); drawMap();
+    cv.addEventListener('click', ev => ev.stopImmediatePropagation(), { capture: true, once: true });
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
+
 async function drawMap() {
   const canvas = $('mapCanvas');
   const cont = canvas.parentElement;
@@ -2279,11 +2424,26 @@ async function drawMap() {
   const rect = cont.getBoundingClientRect();
   const W = rect.width > 0 ? rect.width : window.innerWidth;
   const H = rect.height > 0 ? rect.height : 400;
-  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  // Draw off-screen, then swap in only if no newer draw started — panning
+  // fires draws faster than tiles arrive.
+  const gen = drawMap._gen = (drawMap._gen || 0) + 1;
+  const off = document.createElement('canvas'); off.width = W * dpr; off.height = H * dpr;
+  const octx = off.getContext('2d'); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // With a set frame, the sheet's map is a rectangle on screen; the map around
+  // it is context, dimmed. Its width stands for the sheet's map width.
+  const fr = mapFrame ? frameRect(W, H) : null;
+  await renderMapInto(octx, W, H, true, fr ? fr.w : W);
+  if (fr) {
+    octx.fillStyle = 'rgba(12,12,13,0.55)';
+    octx.fillRect(0, 0, W, fr.y); octx.fillRect(0, fr.y + fr.h, W, H - fr.y - fr.h);
+    octx.fillRect(0, fr.y, fr.x, fr.h); octx.fillRect(fr.x + fr.w, fr.y, W - fr.x - fr.w, fr.h);
+    octx.strokeStyle = 'rgba(236,233,225,0.9)'; octx.lineWidth = 1.5; octx.strokeRect(fr.x, fr.y, fr.w, fr.h);
+  }
+  if (gen !== drawMap._gen) return;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; canvas.style.transform = '';
   canvas.width = W * dpr; canvas.height = H * dpr;
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  await renderMapInto(ctx, W, H, true);
+  canvas.getContext('2d').drawImage(off, 0, 0);
+  syncFrameUI();
   // click-to-select nearest pin
   const located = shots.filter(s => s.position);
   if (located.length) {
@@ -2308,21 +2468,28 @@ async function drawMap() {
 }
 
 // shared renderer for screen + print; returns the view used
-async function renderMapInto(ctx, W, H, dark) {
+// frameW: the pixel width that stands for the sheet's map width (the whole
+// render when printing; the frame rectangle on screen).
+async function renderMapInto(ctx, W, H, dark, frameW = W) {
   ctx.fillStyle = dark ? '#0c0c0d' : '#ffffff'; ctx.fillRect(0, 0, W, H);
   const located = shots.filter(s => s.position);
-  if (!located.length) { drawMap._view = { cLat: 0, cLng: 0, zoom: 1 }; return; }
-
-  let minLat = Math.min(...located.map(s => s.position.lat));
-  let maxLat = Math.max(...located.map(s => s.position.lat));
-  let minLng = Math.min(...located.map(s => s.position.lng));
-  let maxLng = Math.max(...located.map(s => s.position.lng));
-  const pLat = Math.max((maxLat - minLat) * 0.4, 0.0008);
-  const pLng = Math.max((maxLng - minLng) * 0.4, 0.0008);
-  minLat -= pLat; maxLat += pLat; minLng -= pLng; maxLng += pLng;
-  const cLat = (minLat + maxLat) / 2, cLng = (minLng + maxLng) / 2;
-  const fit = zoomForBounds(minLat, maxLat, minLng, maxLng, W, H);
-  const zoom = Math.max(1, Math.min(19, fit + zoomOffset));
+  let cLat, cLng, zoom;
+  if (mapFrame) {
+    cLat = mapFrame.lat; cLng = mapFrame.lng;
+    zoom = zoomForScale(cLat, mapFrame.scale, frameW / sheetMap().wi);
+  } else if (located.length) {
+    let minLat = Math.min(...located.map(s => s.position.lat));
+    let maxLat = Math.max(...located.map(s => s.position.lat));
+    let minLng = Math.min(...located.map(s => s.position.lng));
+    let maxLng = Math.max(...located.map(s => s.position.lng));
+    const pLat = Math.max((maxLat - minLat) * 0.4, 0.0008);
+    const pLng = Math.max((maxLng - minLng) * 0.4, 0.0008);
+    minLat -= pLat; maxLat += pLat; minLng -= pLng; maxLng += pLng;
+    cLat = (minLat + maxLat) / 2; cLng = (minLng + maxLng) / 2;
+    zoom = Math.max(1, Math.min(19, zoomForBounds(minLat, maxLat, minLng, maxLng, W, H) + zoomOffset));
+  } else if (currentPosition) {
+    cLat = currentPosition.lat; cLng = currentPosition.lng; zoom = Math.max(1, Math.min(19, 17 + zoomOffset));
+  } else { drawMap._view = { cLat: 0, cLng: 0, zoom: 1 }; return; }
   drawMap._view = { cLat, cLng, zoom };
 
   await renderTilesTo(ctx, 0, 0, W, H, cLat, cLng, zoom);
@@ -2335,6 +2502,13 @@ async function renderMapInto(ctx, W, H, dark) {
   const project = (lat, lng) => projectAtZoom(lat, lng, cLat, cLng, zoom, 0, 0, W, H);
 
   drawScaleBar(ctx, W, H, cLat, zoom, dark);
+  // where you stand now — screen only, so you can frame the map before shooting
+  if (dark && currentPosition) {
+    const [hx, hy] = project(currentPosition.lat, currentPosition.lng);
+    ctx.strokeStyle = 'rgba(236,233,225,0.9)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hx, hy, 2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(236,233,225,0.9)'; ctx.fill();
+  }
 
   const inkLine = dark ? 'rgba(236,233,225,0.4)' : 'rgba(0,0,0,0.55)';
   const pinFill = dark ? '#ece9e1' : '#ffffff';
@@ -2428,6 +2602,23 @@ function syncToggles() {
   syncToggles();
 }));
 
+// Page size drives @page, the preview paper and the map's shape on the sheet.
+const MARGIN_IN = 10 / 25.4, HEAD_IN = 1.05;   // header + attribution line, with room for one wrap
+function sheetMap() {
+  const pg = PAGES[pageSize], wi = pg.w - 2 * MARGIN_IN, hi = pg.h - 2 * MARGIN_IN - HEAD_IN;
+  return { MW: 2000, MH: Math.round(2000 * hi / wi), wi };
+}
+function syncPageUI() {
+  const pg = PAGES[pageSize];
+  $('pageStyle').textContent = `@media print { @page { size: ${pg.w}in ${pg.h}in; margin: 10mm; } }`;
+  document.querySelectorAll('#pageSeg button').forEach(b => b.classList.toggle('on', b.dataset.page === pageSize));
+  $('pageHint').textContent = `${pg.name} landscape. If the print dialog offers a paper size, pick ${pg.name} there too.`;
+}
+document.querySelectorAll('#pageSeg button').forEach(b => b.addEventListener('click', () => {
+  pageSize = b.dataset.page; save(); syncPageUI();
+}));
+syncPageUI();
+
 // Build the print sheet pages once — shared by preview AND print (no drift).
 async function buildSheetPages(onStep) {
   // Report real stages rather than an indeterminate spinner — the map is the slow
@@ -2451,14 +2642,18 @@ async function buildSheetPages(onStep) {
 
   if (printOpts.map) {
     let mapImg = '';
-    if (located.length) {
-      const MW = 2000, MH = 1150;   // aspect 1.74 — matches the printable area on 11x17
+    let scaleNote = '';
+    if (located.length || mapFrame) {
+      // the map image is sized to the page's printable area, so the scale holds on paper
+      const { MW, MH } = sheetMap();
       const off = document.createElement('canvas'); off.width = MW; off.height = MH;
       await renderMapInto(off.getContext('2d'), MW, MH, false);
       mapImg = off.toDataURL('image/jpeg', 0.92);
+      const sc = printScale();
+      if (sc) scaleNote = ` &nbsp;·&nbsp; Scale 1" ${sc.exact ? '=' : '≈'} ${sc.ft}' on ${PAGES[pageSize].name}`;
     }
     pages.push(head + (mapImg
-      ? `<img class="printMap" src="${mapImg}" alt="capture map"><div class="print-attr">${STYLES[currentStyle].attrFull}</div>`
+      ? `<img class="printMap" src="${mapImg}" alt="capture map"><div class="print-attr">${STYLES[currentStyle].attrFull}${scaleNote}</div>`
       : `<div class="print-meta">No located captures to map.</div>`));
     head = '';
     await step('Map');
@@ -2514,12 +2709,25 @@ async function openPreview() {
     const pages = await buildSheetPages((pct, label) => setBusy(pct, label + '…'));
     if (!pages.length) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
     setBusy(1, 'Rendering…');
+    const pg = PAGES[pageSize];
     $('previewPages').innerHTML = pages.map((p, i) =>
-      `<div class="paper"><div class="paper-n">Page ${i+1}</div><div class="print-sheet">${p}</div></div>`).join('');
+      `<div class="paper-n">Page ${i+1} · ${pg.name}</div><div class="paper-fit"><div class="paper" style="width:${pg.w}in;height:${pg.h}in"><div class="print-sheet">${p}</div></div></div>`).join('');
     $('preview').classList.add('active');
+    fitPaper();
+    $('previewPages').querySelectorAll('img').forEach(im => im.addEventListener('load', fitPaper, { once: true }));
   } catch (e) { showToast('Preview failed — ' + e.message, 3000); }
   finally { btn.classList.remove('busy'); btn.innerHTML = old; btn.disabled = false; }
 }
+// scale each true-size sheet to the width available, keeping its proportions
+function fitPaper() {
+  const avail = $('previewPages').clientWidth;
+  document.querySelectorAll('#previewPages .paper-fit').forEach(f => {
+    const p = f.firstElementChild, k = Math.min(1, avail / p.offsetWidth);
+    p.style.transform = `scale(${k})`;
+    f.style.width = p.offsetWidth * k + 'px'; f.style.height = p.offsetHeight * k + 'px';
+  });
+}
+window.addEventListener('resize', () => { if ($('preview').classList.contains('active')) fitPaper(); });
 $('previewBtn').addEventListener('click', openPreview);
 $('previewClose').addEventListener('click', () => $('preview').classList.remove('active'));
 $('previewPrint').addEventListener('click', () => { $('preview').classList.remove('active'); buildAndPrint(); });
