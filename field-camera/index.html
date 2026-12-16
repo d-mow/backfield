@@ -907,19 +907,33 @@ function loadTile(z, x, y) {
 // no separate provider or taint check is needed. Tiles are prefetched on a GPS
 // fix (never at the shutter) and are often already cached from viewing the map.
 const DIAL_ZOOM = 17;
-let dialTile = null;          // { img, tx, ty } for the current position
+// The dial crops a 160px window around the position. One 256px tile can't hold
+// that near its edge (half the dial went blank), so the snippet is the 3×3 block
+// of tiles around the fix, composited once. tx/ty name the block's top-left tile.
+let dialTile = null;          // { img, tx, ty, cx, cy, style } for the current position
 let dialPending = false;
 
 function prefetchDialTile(lat, lng) {
   if (!useAerial || dialPending) return;
   const c = lonLatToTile(lng, lat, DIAL_ZOOM);
-  const tx = Math.floor(c.x), ty = Math.floor(c.y);
-  if (dialTile && dialTile.tx === tx && dialTile.ty === ty && dialTile.style === currentStyle) return;
+  const cx = Math.floor(c.x), cy = Math.floor(c.y);
+  if (dialTile && dialTile.cx === cx && dialTile.cy === cy && dialTile.style === currentStyle) return;
   dialPending = true;
   const style = currentStyle;
-  loadTile(DIAL_ZOOM, tx, ty)
-    .then(img => { dialPending = false; dialTile = { img, tx, ty, style }; paintBezelMap(); })
-    .catch(() => { dialPending = false; });
+  const jobs = [];
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++)
+    jobs.push(loadTile(DIAL_ZOOM, cx + i, cy + j).then(img => ({ img, i, j }), () => null));
+  Promise.all(jobs).then(parts => {
+    dialPending = false;
+    const got = parts.filter(Boolean);
+    if (!got.some(p => p.i === 0 && p.j === 0)) return;   // no centre tile, no snippet
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = TILE * 3;
+    const x = cv.getContext('2d');
+    got.forEach(p => x.drawImage(p.img, (p.i + 1) * TILE, (p.j + 1) * TILE, TILE, TILE));
+    dialTile = { img: cv, tx: cx - 1, ty: cy - 1, cx, cy, style };
+    paintBezelMap();
+  });
 }
 
 let tilesOK = 0, tilesFailed = 0;
