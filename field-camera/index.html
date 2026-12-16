@@ -499,7 +499,13 @@
       </div>
       <div class="set-sec">
         <div class="h">Photos</div>
-        <div class="seg" id="modeSeg">
+        <div class="seg" id="camSeg">
+          <button data-cam="app">Shoot in app</button>
+          <button data-cam="native">iPhone camera</button>
+        </div>
+        <div class="set-hint" id="camHint"></div>
+        <input type="file" id="nativeFile" accept="image/*" capture="environment" style="display:none">
+        <div class="seg" id="modeSeg" style="margin-top:10px">
           <button data-mode="shot">Save each shot</button>
           <button data-mode="batch">Save together</button>
         </div>
@@ -610,6 +616,7 @@ let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, s
 let saveEvery = 10;
 let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
+let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
 
 // ── photo thumbnails live in IndexedDB (media, no 5MB cliff) — dataURLs, not Blobs (iOS) ──
@@ -764,6 +771,7 @@ function normalize(raw) {
     saveMode: set.saveMode === 'shot' ? 'shot' : 'batch',
     saveEvery: [0, 5, 10, 20].includes(set.saveEvery) ? set.saveEvery : 10,
     useAerial: set.useAerial !== false,
+    camMode: set.camMode === 'native' ? 'native' : 'app',
     showAlt: set.showAlt !== false
   };
   return s;
@@ -792,7 +800,7 @@ function load() {
   currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
   zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
   saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt;
+  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode;
   save(state);            // write the migrated shape back
   // one-time: clear the old scattered keys now that they're folded in
   try { ['fieldcam.shots','fieldcam.nextSeq','fieldcam.mapStyle','fieldcam.theme','fieldcam.printOpts','fieldcam.thumbs']
@@ -809,7 +817,7 @@ function load() {
   return state;
 }
 function currentState() {
-  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt } };
+  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode } };
 }
 function save(state) {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state || currentState())); return true; }
@@ -1159,12 +1167,29 @@ async function startCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode, width: { ideal: 4096 }, height: { ideal: 4096 } }, audio: false
+      video: { facingMode, width: { ideal: 4032 }, height: { ideal: 3024 }, aspectRatio: { ideal: 4 / 3 } }, audio: false
     });
     video.srcObject = stream;
+    // The first answer is often a modest default. Ask again for the most the
+    // camera says it can do, still 4:3, and show the size so it's never a guess.
+    const track = stream.getVideoTracks()[0];
+    try {
+      const cap = track.getCapabilities ? track.getCapabilities() : null;
+      if (cap && cap.width && cap.width.max)
+        await track.applyConstraints({ width: { ideal: cap.width.max }, height: { ideal: cap.height.max }, aspectRatio: { ideal: 4 / 3 } });
+    } catch (e) { /* keep what we have */ }
+    imageCapture = (window.ImageCapture && track) ? new ImageCapture(track) : null;
+    video.addEventListener('loadedmetadata', showCamSize, { once: true });
+    setTimeout(showCamSize, 800);
   } catch (e) {
     $('statusText').textContent = 'no camera';
   }
+}
+let imageCapture = null;
+const mp = (w, h) => `${Math.round(w * h / 1e5) / 10} MP`;
+function showCamSize() {
+  if (!cameraOn || camMode !== 'app' || !video.videoWidth) return;
+  $('statusText').textContent = `recording \u00B7 ${mp(video.videoWidth, video.videoHeight)}`;
 }
 const camLive = () => !!(stream && video.videoWidth &&
   stream.getVideoTracks().some(t => t.readyState === 'live'));
@@ -1205,6 +1230,7 @@ $('gateBtn').addEventListener('click', () => {
 let capturing = false;
 $('shutter').addEventListener('click', async () => {
   if (capturing) return;
+  if (camMode === 'native') { nativeShutter(); return; }
   if (!camLive()) {
     const ended = stream && !stream.getVideoTracks().some(t => t.readyState === 'live');
     showToast(!stream ? 'No camera \u2014 check camera permission for this site'
@@ -1214,6 +1240,23 @@ $('shutter').addEventListener('click', async () => {
   }
   const f = $('flash'); f.classList.remove('fire'); void f.offsetWidth; f.classList.add('fire');
   const sh = $('shutter'); sh.classList.add('armed'); setTimeout(() => sh.classList.remove('armed'), 300);
+  capturing = true; sh.classList.add('busy');
+  const shot = makeShot();   // position and bearing at the tap
+  try {
+    // A real still where the browser offers one (ImageCapture); otherwise the
+    // live frame, drawn straight from the video in capturePhoto's first step.
+    let src = null;
+    if (imageCapture) {
+      try { const img = await createImageBitmap(await imageCapture.takePhoto()); src = { img, w: img.width, h: img.height }; }
+      catch (e) { src = null; }
+    }
+    await capturePhoto(shot, src || { img: video, w: video.videoWidth, h: video.videoHeight });
+  }
+  finally { capturing = false; sh.classList.remove('busy'); }
+});
+// Position and bearing as they stand right now; the record is pushed and the
+// toast shown here, so both shutter paths report the same way.
+function makeShot() {
   const now = Date.now();
   const fixAge = currentPosition ? now - currentFixAt : 0;   // kept even when old: a stale fix beats no fix, and the toast says so
   const seq = nextSeq++;
@@ -1234,8 +1277,41 @@ $('shutter').addEventListener('click', async () => {
   if (shot.heading == null) warn.push('no bearing');
   else if (currentHeadingAcc != null && (currentHeadingAcc < 0 || currentHeadingAcc > COMPASS_WEAK_DEG)) warn.push('compass needs calibrating');
   showToast(`Saved <b>${shotFile(shot)}</b>${warn.length ? ' \u2014 ' + warn.join(', ') : ''}`, warn.length ? 3400 : 1800);
+  return shot;
+}
+
+// iPhone camera mode: aim in Field Camera, tap, and the system camera opens for
+// the full-resolution, fully processed photo. Position and bearing are read at
+// the tap — where you aimed — then stamped on the photo that comes back.
+let nativePending = null;
+function nativeShutter() {
+  const now = Date.now();
+  nativePending = { at: now, position: currentPosition ? { ...currentPosition } : null, fixAt: currentFixAt,
+    accuracy: currentAccuracy, heading: compassOn ? currentHeading : null,
+    headingAccuracy: compassOn && currentHeadingAcc != null && currentHeadingAcc >= 0 ? currentHeadingAcc : null };
+  const inp = $('nativeFile'); inp.value = ''; inp.click();   // must stay synchronous inside the tap
+}
+$('nativeFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0], aim = nativePending; nativePending = null;
+  if (!f || !aim) return;
+  const sh = $('shutter');
   capturing = true; sh.classList.add('busy');
-  try { await capturePhoto(shot); }
+  try {
+    let img;
+    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+    catch (er) {
+      img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(f); });
+    }
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const save = { p: currentPosition, f: currentFixAt, a: currentAccuracy, hd: currentHeading, ha: currentHeadingAcc, on: compassOn };
+    currentPosition = aim.position; currentFixAt = aim.fixAt; currentAccuracy = aim.accuracy;
+    currentHeading = aim.heading; currentHeadingAcc = aim.headingAccuracy; compassOn = aim.heading != null;
+    let shot;
+    try { shot = makeShot(); shot.timestamp = aim.at; }
+    finally { currentPosition = save.p; currentFixAt = save.f; currentAccuracy = save.a; currentHeading = save.hd; currentHeadingAcc = save.ha; compassOn = save.on; }
+    await capturePhoto(shot, { img, w, h });
+    if (img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  } catch (er) { showToast('Couldn\u2019t read that photo \u2014 nothing was saved', 3200); }
   finally { capturing = false; sh.classList.remove('busy'); }
 });
 
@@ -1347,17 +1423,11 @@ function drawBurnIn(ctx, W, H, shot) {
   const lf = Math.round(bh * 0.17);
   const vf = Math.round(bh * 0.255);
 
-  ctx.fillStyle = 'rgba(13,13,12,0.94)';
-  ctx.fillRect(0, H - bh, W, bh);
-  ctx.fillStyle = col; ctx.globalAlpha = 0.55;
-  ctx.fillRect(0, H - bh, W, Math.max(1, H * 0.0013));
-  ctx.globalAlpha = 1;
-
   const hdg = shot.heading != null;
   // Ordered by what a reader needs first — the tail is what drops on a narrow
   // frame, so LOOKING (a restatement of BEARING) goes last.
   const fields = [['FRAME', String(shot.seq).padStart(3, '0')]];
-  if (hdg) fields.push(['BEARING', `${Math.round(shot.heading)}\u00B0 ${card(shot.heading)}`]);
+  if (hdg) fields.push(['BEARING', `${Math.round(shot.heading) % 360}° ${card(shot.heading)}`]);
   if (showAlt && shot.position && shot.position.alt != null)
     fields.push(['ELEV', `${Math.round(shot.position.alt * 3.28084)} FT`]);
   // local calendar date — UTC would roll an evening Austin visit into tomorrow
@@ -1365,17 +1435,29 @@ function drawBurnIn(ctx, W, H, shot) {
   fields.push(['DATE', `${p2(d.getFullYear() % 100)}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`]);
   if (hdg) fields.push(['LOOKING', LOOK_WORD[card(shot.heading)]]);
 
-  const dialR = bh * 0.38;
-  // Project sits INSIDE the bar — above it is bare photo, where pale ground
-  // makes it unreadable. Its width is reserved so no column runs into it.
+  // Project and position sit INSIDE the bar — above it is bare photo, where pale
+  // ground makes them unreadable. Position rides on the photo itself, so a JPEG
+  // that leaves the app still says where it was taken.
   const site = projectName ? projectName.toUpperCase() : '';
-  // Position rides on the photo itself, so a JPEG that leaves the app still says where it was taken.
   const pos = shot.position;
   const coord = pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` +
-    (shot.accuracy != null ? ` \u00B1${ft(shot.accuracy)}FT` : '') : '';
+    (shot.accuracy != null ? ` ±${ft(shot.accuracy)} FT` : '') : '';
+  // Portrait has no room beside the columns, so site + position take a strip
+  // of their own under them; landscape keeps them at the right of the columns.
+  const strip = (site || coord) && W < H;
+  const sh = strip ? Math.round(bh * 0.36) : 0;
+  const top = H - bh - sh;                // top of the column row
+
+  ctx.fillStyle = 'rgba(13,13,12,0.94)';
+  ctx.fillRect(0, top, W, bh + sh);
+  ctx.fillStyle = col; ctx.globalAlpha = 0.55;
+  ctx.fillRect(0, top, W, Math.max(1, H * 0.0013));
+  ctx.globalAlpha = 1;
+
   ctx.font = `400 ${lf}px "Space Mono", monospace`;
-  const siteW = (site || coord) ? Math.max(ctx.measureText(site).width, ctx.measureText(coord).width) + W * 0.022 : 0;
-  const limit = W - pad - (hdg ? bh * 1.1 : 0) - siteW;
+  const sideW = (!strip && (site || coord))
+    ? Math.max(ctx.measureText(site).width, ctx.measureText(coord).width) + W * 0.022 : 0;
+  const limit = W - pad - (hdg ? bh * 1.1 : 0) - sideW;
   let x = pad;
   for (const [i, [k, v]] of fields.entries()) {
     ctx.font = `400 ${lf}px "Space Mono", monospace`;
@@ -1386,42 +1468,52 @@ function drawBurnIn(ctx, W, H, shot) {
     if (x + cw > limit) break;              // drop rather than run under the dial
     if (i) {
       ctx.globalAlpha = 0.28; ctx.fillStyle = col;
-      ctx.fillRect(x - W * 0.011, H - bh + bh * 0.18, Math.max(1, W * 0.0011), bh * 0.64);
+      ctx.fillRect(x - W * 0.011, top + bh * 0.18, Math.max(1, W * 0.0011), bh * 0.64);
       ctx.globalAlpha = 1;
     }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = col; ctx.globalAlpha = 0.55;
     ctx.font = `400 ${lf}px "Space Mono", monospace`;
-    ctx.fillText(k, x, H - bh + bh * 0.36);
+    ctx.fillText(k, x, top + bh * 0.36);
     ctx.globalAlpha = 1;
     ctx.font = `700 ${vf}px "Space Mono", monospace`;
-    ctx.fillText(v, x, H - bh + bh * 0.76);
+    ctx.fillText(v, x, top + bh * 0.76);
     x += cw + W * 0.022;
   }
 
-  if (site || coord) {
+  ctx.font = `400 ${lf}px "Space Mono", monospace`;
+  ctx.fillStyle = col; ctx.textBaseline = 'alphabetic';
+  if (strip) {
+    ctx.globalAlpha = 0.28;
+    ctx.fillRect(pad, H - sh, W - pad * 2, Math.max(1, W * 0.0011));
+    const y = H - sh * 0.36;
+    if (coord) { ctx.globalAlpha = 0.9; ctx.textAlign = 'left'; ctx.fillText(coord, pad, y); }
+    if (site) { ctx.globalAlpha = 0.55; ctx.textAlign = 'right'; ctx.fillText(site, W - pad, y); }
+  } else if (site || coord) {
     const rx = W - pad - (hdg ? bh * 1.1 : 0);
-    ctx.font = `400 ${lf}px "Space Mono", monospace`;
-    ctx.fillStyle = col; ctx.textAlign = 'right';
-    if (site) { ctx.globalAlpha = 0.55; ctx.fillText(site, rx, H - bh + bh * 0.36); }
-    if (coord) { ctx.globalAlpha = 0.9; ctx.fillText(coord, rx, H - bh + bh * 0.76); }
-    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+    ctx.textAlign = 'right';
+    if (site) { ctx.globalAlpha = 0.55; ctx.fillText(site, rx, top + bh * 0.36); }
+    if (coord) { ctx.globalAlpha = 0.9; ctx.fillText(coord, rx, top + bh * 0.76); }
   }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
 
-  if (hdg) burnDial(ctx, W - pad - bh * 0.42, H - bh / 2, dialR, shot.heading, shot.position);
+  if (hdg) burnDial(ctx, W - pad - bh * 0.42, top + bh / 2, bh * 0.38, shot.heading, shot.position);
 }
 
-async function capturePhoto(shot) {
-  const v = video;
-  if (!v.videoWidth) { showToast(`<b>${shotFile(shot)}</b> has no photo \u2014 camera dropped out`, 3200); return; }
-  const W = v.videoWidth, H = v.videoHeight;
+// iOS Safari refuses canvases past ~16.7 MP, so a larger source is scaled to fit.
+const MAX_CANVAS_PX = 16000000;
+// Draws the source, burns in, encodes, stores. src is { img, w, h } — a video
+// frame, an ImageCapture photo, or a photo from the iPhone camera.
+async function capturePhoto(shot, src) {
+  const k = Math.min(1, Math.sqrt(MAX_CANVAS_PX / (src.w * src.h)));
+  const W = Math.round(src.w * k), H = Math.round(src.h * k);
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
-  ctx.drawImage(v, 0, 0, W, H);
+  ctx.drawImage(src.img, 0, 0, W, H);
+  if (src.img.close) src.img.close();      // ImageBitmap: free it now
 
   drawBurnIn(ctx, W, H, shot);
-
   const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
   if (!blob) { showToast(`<b>${shotFile(shot)}</b> photo failed to encode \u2014 capture is still on the map`, 3600); return; }
 
@@ -1626,6 +1718,17 @@ function syncModeUI() {
     : 'No prompts — photos are held until you tap Save photos. Watch the storage bar; nothing is in your camera roll until you save.';
   refreshPendingCount();
 }
+function syncCamModeUI() {
+  document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === camMode));
+  $('camHint').textContent = camMode === 'native'
+    ? 'Aim here, tap the shutter, then take the photo in the iPhone camera. Full resolution and Apple\u2019s processing; position and bearing are read at your tap, so hold your aim.'
+    : 'Fastest. The photo is a frame from the live view, so it is smaller and less processed than the iPhone camera.';
+  if (camMode === 'app') showCamSize();
+}
+document.querySelectorAll('#camSeg button').forEach(b => b.addEventListener('click', () => {
+  camMode = b.dataset.cam; save(); syncCamModeUI();
+}));
+syncCamModeUI();
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
   saveMode = b.dataset.mode; save(); syncModeUI();
 }));
@@ -1791,8 +1894,8 @@ $('jsonFile').addEventListener('change', e => {
       currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
       zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
       saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt;
-      save(state);
+      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode;
+      save(state); syncCamModeUI();
       applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
