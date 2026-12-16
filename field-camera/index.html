@@ -125,6 +125,12 @@
     text-transform: uppercase; padding: 11px 6px; transition: border-color .12s, color .12s; }
   /* four-up interval picker needs tighter tracking to fit at 393px */
   #everySeg button { font-size: 9px; letter-spacing: 0.08em; padding: 10px 2px; }
+  /* five labels: two rows at phone width rather than cramped tracking */
+  #stampSeg { flex-wrap: wrap; }
+  #stampSeg button { flex: 1 1 30%; font-size: 9px; letter-spacing: 0.08em; padding: 10px 2px; }
+  /* label preview: a portrait frame cropped to its lower half, where the label lives */
+  .label-prev { position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid var(--line); background: #2a2a27; }
+  .label-prev canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
   .seg button.on { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   /* busy state with real progress — the sheet build is staged, so show the stage */
   .mini.busy { position: relative; overflow: hidden; color: var(--ink-mid); }
@@ -186,7 +192,10 @@
 
   /* VIEWFINDER */
   .finder { flex: 1; position: relative; overflow: hidden; background: #000; min-height: 0; }
-  #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* contain, not cover: the finder shows the whole frame the photo will hold */
+  #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* the photo label, drawn live over that frame by the same code that burns it in */
+  .vf-label { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; }
 
   /* center crosshair */
   .reticle { position: absolute; inset: 0; pointer-events: none; }
@@ -204,7 +213,7 @@
      labels over tabular values, hairline rules, compass hard right. The only
      difference on screen is the compass — the bezel turns under a fixed index,
      because here you are turning the phone. */
-  .readout { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  .readout { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: none !important;
     padding: 7px 11px 9px;
     background: rgba(13,13,12,0.94);
     border-top: 1px solid rgba(235,233,229,0.55);
@@ -392,6 +401,7 @@
 
   <div class="finder no-print">
     <video id="video" autoplay playsinline muted></video>
+    <canvas class="vf-label" id="vfLabel" aria-hidden="true"></canvas>
     <div class="reticle"><span class="v up"></span><span class="v dn"></span><span class="h lf"></span><span class="h rt"></span><span class="c"></span></div>
     <div class="readout">
       <div class="fields" id="vfFields">
@@ -519,12 +529,24 @@
         <div class="set-hint" id="everyHint"></div>
         <button class="mini wide" id="saveAllBtn" style="margin-top:10px">Save photos</button>
         <div class="set-hint" id="pendHint"></div>
-        <div class="toggle-row" style="margin-top:14px"><div class="tl">Map in compass<small>Burns a map snippet into the dial</small></div><button class="tgl on" id="tgAerial" data-k="aerial"></button></div>
-        <div class="set-hint" id="aerialHint"></div>
-        <div class="toggle-row"><div class="tl">Elevation on photo<small>Adds an ELEV column to the burned-in block</small></div><button class="tgl on" id="tgAlt"></button></div>
-        <div class="set-hint" id="altHint"></div>
         <div class="storage-bar"><span id="storageFill"></span></div>
         <div class="set-hint" id="storageHint">Checking storage…</div>
+      </div>
+      <div class="set-sec">
+        <div class="h">Photo label</div>
+        <div class="label-prev"><canvas id="labelPrev" width="900" height="1200" aria-label="Photo label preview"></canvas></div>
+        <div class="seg" id="stampSeg" style="margin-top:10px">
+          <button data-stamp="ledger">Ledger</button>
+          <button data-stamp="caption">Caption</button>
+          <button data-stamp="siteline">Site Line</button>
+          <button data-stamp="monograph">Monograph</button>
+          <button data-stamp="anchored">Anchored</button>
+        </div>
+        <div class="set-hint" id="stampHint"></div>
+        <div class="toggle-row" style="margin-top:14px"><div class="tl">Map in compass<small>Burns a map snippet into the dial</small></div><button class="tgl on" id="tgAerial" data-k="aerial"></button></div>
+        <div class="set-hint" id="aerialHint"></div>
+        <div class="toggle-row"><div class="tl">Elevation on photo<small>Adds elevation to the label</small></div><button class="tgl on" id="tgAlt"></button></div>
+        <div class="set-hint" id="altHint"></div>
       </div>
       <div class="set-sec">
         <div class="h">Theme</div>
@@ -616,6 +638,8 @@ let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, s
 let saveEvery = 10;
 let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
+const STAMP_KEYS = ['ledger', 'caption', 'siteline', 'monograph', 'anchored'];
+let stampStyle = 'ledger'; // which photo label is burned in — see STAMP_STYLES
 let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
 
@@ -772,6 +796,7 @@ function normalize(raw) {
     saveEvery: [0, 5, 10, 20].includes(set.saveEvery) ? set.saveEvery : 10,
     useAerial: set.useAerial !== false,
     camMode: set.camMode === 'native' ? 'native' : 'app',
+    stampStyle: STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
     showAlt: set.showAlt !== false
   };
   return s;
@@ -800,7 +825,7 @@ function load() {
   currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
   zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
   saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode;
+  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
   save(state);            // write the migrated shape back
   // one-time: clear the old scattered keys now that they're folded in
   try { ['fieldcam.shots','fieldcam.nextSeq','fieldcam.mapStyle','fieldcam.theme','fieldcam.printOpts','fieldcam.thumbs']
@@ -817,7 +842,7 @@ function load() {
   return state;
 }
 function currentState() {
-  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode } };
+  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode, stampStyle } };
 }
 function save(state) {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state || currentState())); return true; }
@@ -933,6 +958,7 @@ function prefetchDialTile(lat, lng) {
     got.forEach(p => x.drawImage(p.img, (p.i + 1) * TILE, (p.j + 1) * TILE, TILE, TILE));
     dialTile = { img: cv, tx: cx - 1, ty: cy - 1, cx, cy, style };
     paintBezelMap();
+    renderLabelPreview();
   });
 }
 
@@ -1430,7 +1456,7 @@ const INK_DIM = 'rgba(235,233,229,0.62)';
 // Burn-in — reconnaissance data block. Fixed-width labelled columns in one
 // hard bar, hairline rules between them, compass at the right. Columns are
 // sized to their own content so a long value can never run into the next.
-function drawBurnIn(ctx, W, H, shot) {
+function stampLedger(ctx, W, H, shot) {
   const col = '#ebe9e5';
   const bh = Math.round(H * 0.088);
   const pad = Math.round(W * 0.028);
@@ -1512,6 +1538,114 @@ function drawBurnIn(ctx, W, H, shot) {
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
 
   if (hdg) burnDial(ctx, W - pad - bh * 0.42, top + bh / 2, bh * 0.38, shot.heading, shot.position);
+}
+
+
+// ── photo labels ─────────────────────────────────────────────────────────────
+// Ledger is the column bar above. The rest are the Caption family: a thin band
+// holding one record of the shot, with the map compass large over the photo.
+// All share stampFacts so every label states the same values the same way.
+const MON3 = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const LABEL_INK = '#ebe9e5', LABEL_FONT = '"Space Mono", monospace';
+function stampFacts(shot) {
+  const d = new Date(shot.timestamp), pos = shot.position, p2 = n => String(n).padStart(2, '0');
+  const hdg = shot.heading != null;
+  return {
+    frame: String(shot.seq).padStart(3, '0'),
+    brg: hdg ? `${Math.round(shot.heading) % 360}° ${card(shot.heading)}` : '',
+    look: hdg ? LOOK_WORD[card(shot.heading)] : '',
+    pos: pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` + (shot.accuracy != null ? ` ±${ft(shot.accuracy)} FT` : '') : '',
+    elev: showAlt && pos && pos.alt != null ? `ELEV ${ft(pos.alt)} FT` : '',
+    date: `${p2(d.getDate())} ${MON3[d.getMonth()]} ${d.getFullYear()}`,
+    time: `${p2(d.getHours())}:${p2(d.getMinutes())}`,
+    site: projectName ? projectName.toUpperCase() : ''
+  };
+}
+function labelFont(ctx, w, px) { ctx.font = `${w} ${Math.round(px)}px ${LABEL_FONT}`; }
+function labelText(ctx, s, x, y, a = 1) {
+  ctx.globalAlpha = a; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = LABEL_INK;
+  ctx.fillText(s, x, y); ctx.globalAlpha = 1;
+}
+// end-ellipsis to a width, so a long site name never runs under the compass
+function labelClip(ctx, s, max) {
+  if (ctx.measureText(s).width <= max) return s;
+  while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+function labelBand(ctx, W, top, h) { ctx.fillStyle = 'rgba(13,13,12,0.82)'; ctx.fillRect(0, top, W, h); }
+// shrink a line's type until it fits, down to a floor; the caller clips past that
+function labelFit(ctx, w, size, floor, s, max) {
+  labelFont(ctx, w, size);
+  while (ctx.measureText(s).width > max && size > floor) { size -= 0.5; labelFont(ctx, w, size); }
+  return size;
+}
+function floatDial(ctx, W, H, top, pad, u, shot) {
+  const R = u * 92;
+  if (shot.heading != null) burnDial(ctx, W - pad - R * 1.3, top - pad - R * 1.3, R, shot.heading, shot.position);
+}
+
+function stampCaption(ctx, W, H, shot) {
+  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
+  const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh;
+  labelBand(ctx, W, top, bh);
+  const line = [f.frame, f.brg, f.pos, f.elev, f.date, f.site].filter(Boolean).join('   ');
+  const size = labelFit(ctx, 700, u * 24, u * 14, line, W - pad * 2);
+  labelText(ctx, labelClip(ctx, line, W - pad * 2), pad, top + bh / 2 + size * 0.36);
+  floatDial(ctx, W, H, top, pad, u, shot);
+}
+
+function stampSiteLine(ctx, W, H, shot) {
+  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
+  const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh;
+  labelBand(ctx, W, top, bh);
+  const rest = [f.brg, f.pos, f.elev, f.date, f.frame].filter(Boolean).join('   ');
+  let size = u * 24;
+  const width = () => { labelFont(ctx, 700, size); const a = f.site ? ctx.measureText(f.site + '   ').width : 0;
+    labelFont(ctx, 400, size); return a + ctx.measureText(rest).width; };
+  while (width() > W - pad * 2 && size > u * 17) size -= 0.5;
+  const y = top + bh / 2 + size * 0.36;
+  let x = pad;
+  if (f.site) {
+    labelFont(ctx, 700, size);
+    const lead = labelClip(ctx, f.site, (W - pad * 2) * 0.4);
+    labelText(ctx, lead, x, y); x += ctx.measureText(lead + '   ').width;
+  }
+  labelFont(ctx, 400, size); labelText(ctx, labelClip(ctx, rest, W - pad - x), x, y, 0.8);
+  floatDial(ctx, W, H, top, pad, u, shot);
+}
+
+function stampMonograph(ctx, W, H, shot) {
+  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
+  const bh = Math.round(u * 124), pad = Math.round(u * 32), top = H - bh;
+  labelBand(ctx, W, top, bh);
+  const head = f.site || f.look || f.frame;
+  labelFont(ctx, 700, u * 40); labelText(ctx, labelClip(ctx, head, W - pad * 2), pad, top + u * 58);
+  const rec = [f.frame, f.brg, f.pos, f.elev, `${f.date} ${f.time}`].filter(Boolean).join('  ·  ');
+  labelFit(ctx, 400, u * 22, u * 16, rec, W - pad * 2);
+  labelText(ctx, labelClip(ctx, rec, W - pad * 2), pad, top + u * 98, 0.75);
+  floatDial(ctx, W, H, top, pad, u, shot);
+}
+
+function stampAnchored(ctx, W, H, shot) {
+  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
+  const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh, R = u * 92;
+  labelBand(ctx, W, top, bh);
+  const dx = W - pad - R * 1.3, max = dx - R * 1.4 - pad;
+  const line = [f.site, f.brg, f.pos, f.elev, f.date, f.frame].filter(Boolean).join('  ');
+  const size = labelFit(ctx, 700, u * 24, u * 14, line, max);
+  labelText(ctx, labelClip(ctx, line, max), pad, top + bh / 2 + size * 0.36);
+  if (shot.heading != null) burnDial(ctx, dx, H - R * 1.3, R, shot.heading, shot.position);
+}
+
+const STAMP_STYLES = [
+  { key: 'ledger',    name: 'Ledger',    draw: stampLedger },
+  { key: 'caption',   name: 'Caption',   draw: stampCaption },
+  { key: 'siteline',  name: 'Site Line', draw: stampSiteLine },
+  { key: 'monograph', name: 'Monograph', draw: stampMonograph },
+  { key: 'anchored',  name: 'Anchored',  draw: stampAnchored }
+];
+function drawBurnIn(ctx, W, H, shot) {
+  (STAMP_STYLES.find(t => t.key === stampStyle) || STAMP_STYLES[0]).draw(ctx, W, H, shot);
 }
 
 // iOS Safari refuses canvases past ~16.7 MP, so a larger source is scaled to fit.
@@ -1644,6 +1778,7 @@ function renderSwatches() {
   }));
 }
 function openSettings() { renderSwatches(); renderTrash(); syncModeUI(); syncAerialUI(); renderStorage(); $('settings').classList.add('active');
+  syncStampUI();
   $('projInput').value = projectName;
   document.body.classList.add('settings-open');
   $('markBtn').classList.add('expanded'); $('markBtn').setAttribute('aria-expanded', 'true'); }
@@ -1658,7 +1793,7 @@ $('markBtn').addEventListener('click', () => {
 });
 // project name — persist on edit
 $('projInput').addEventListener('input', e => {
-  projectName = e.target.value.slice(0, 60); save();
+  projectName = e.target.value.slice(0, 60); save(); renderLabelPreview();
 });
 // how it works
 $('howBtn').addEventListener('click', () => $('howSheet').classList.add('active'));
@@ -1696,6 +1831,82 @@ function armEmptyTrash() {
   });
 }
 
+// ── photo label: pick + live preview ──
+// The preview runs the real burn-in on a frame from the viewfinder when the
+// camera is live, with this moment's position and bearing. Before a fix or
+// with the camera off it uses a drawn frame and sample values, so the choice
+// can still be judged.
+const LABEL_HINT = {
+  ledger: 'Labeled columns with a small map compass in the bar.',
+  caption: 'One line of data on a thin band, with a large map compass above it.',
+  siteline: 'One line led by the project name, with a large map compass above it.',
+  monograph: 'Project name set large, the data in a line beneath, large map compass above.',
+  anchored: 'One line of data, with the map compass resting on the end of the band.'
+};
+const SAMPLE_POS = { lat: 30.26690, lng: -97.77290, alt: 152 };
+function renderLabelPreview() {
+  const cv = $('labelPrev'); if (!cv || !$('settings').classList.contains('active')) return;
+  const W = cv.width, H = cv.height, x = cv.getContext('2d');
+  if (camLive()) {
+    const vw = video.videoWidth, vh = video.videoHeight, k = Math.max(W / vw, H / vh);
+    x.drawImage(video, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k);
+  } else {
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#9fb2bf'); g.addColorStop(0.55, '#c9cbc2'); g.addColorStop(0.56, '#7d7a5c'); g.addColorStop(1, '#5f5d45');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  const live = !!currentPosition;
+  drawBurnIn(x, W, H, {
+    seq: nextSeq,
+    heading: currentHeading != null ? currentHeading : 312,
+    accuracy: live ? currentAccuracy : 3,
+    timestamp: Date.now(),
+    position: live ? currentPosition : SAMPLE_POS
+  });
+}
+function syncStampUI() {
+  document.querySelectorAll('#stampSeg button').forEach(b => b.classList.toggle('on', b.dataset.stamp === stampStyle));
+  $('stampHint').textContent = LABEL_HINT[stampStyle] +
+    (currentPosition ? ' Preview shows your current position.' : ' Preview uses sample values until you have a fix.');
+  renderLabelPreview();
+}
+// Viewfinder label: the chosen label drawn over the frame as it will be saved.
+// It sits on the video's content rect (object-fit: contain), so its size and
+// place match the photo. Redrawn only when something it shows has changed.
+let vfLabelKey = '';
+function drawVfLabel() {
+  const cv = $('vfLabel'), fin = cv && cv.parentElement; if (!cv || !fin) return;
+  const fw = fin.clientWidth, fh = fin.clientHeight; if (!fw || !fh) return;
+  const vw = video.videoWidth || 3, vh = video.videoHeight || 4;
+  const k = Math.min(fw / vw, fh / vh), dw = Math.round(vw * k), dh = Math.round(vh * k);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const hd = currentHeading != null ? Math.round(currentHeading) : 'x';
+  const p = currentPosition;
+  const key = [dw, dh, dpr, hd, p ? p.lat.toFixed(5) + p.lng.toFixed(5) + p.alt : 'x', currentAccuracy,
+    nextSeq, stampStyle, projectName, showAlt, useAerial, dialTile ? dialTile.cx + ',' + dialTile.cy : 'x',
+    Math.floor(Date.now() / 60000)].join('|');
+  if (key === vfLabelKey) return;
+  vfLabelKey = key;
+  cv.style.left = Math.round((fw - dw) / 2) + 'px'; cv.style.top = Math.round((fh - dh) / 2) + 'px';
+  cv.style.width = dw + 'px'; cv.style.height = dh + 'px';
+  const W = Math.round(dw * dpr), H = Math.round(dh * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d');
+  x.clearRect(0, 0, W, H);
+  drawBurnIn(x, W, H, { seq: nextSeq, heading: currentHeading, accuracy: currentAccuracy,
+    timestamp: Date.now(), position: currentPosition });
+}
+let vfLabelAt = 0;
+(function vfLabelLoop(t) {
+  if (!document.hidden && t - vfLabelAt > 80) { vfLabelAt = t; drawVfLabel(); }
+  requestAnimationFrame(vfLabelLoop);
+})(0);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { vfLabelKey = ''; });
+
+document.querySelectorAll('#stampSeg button').forEach(b => b.addEventListener('click', () => {
+  stampStyle = b.dataset.stamp; save(); syncStampUI();
+}));
+
 // ── photo saving: per-shot share sheet, or hold and save together ──
 function syncAerialUI() {
   const t = $('tgAerial'); if (!t) return;
@@ -1710,11 +1921,11 @@ function syncAerialUI() {
     : 'Elevation is still recorded and exported — just not burned into the photo.';
 }
 $('tgAlt').addEventListener('click', () => {
-  showAlt = !showAlt; save(); syncAerialUI(); syncReadout();
+  showAlt = !showAlt; save(); syncAerialUI(); syncReadout(); renderLabelPreview();
 });
 $('tgAerial').addEventListener('click', () => {
   useAerial = !useAerial; if (!useAerial) dialTile = null;
-  save(); syncAerialUI(); syncReadout();
+  save(); syncAerialUI(); syncReadout(); renderLabelPreview();
 });
 
 function syncModeUI() {
@@ -1908,8 +2119,8 @@ $('jsonFile').addEventListener('change', e => {
       currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
       zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
       saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode;
-      save(state); syncCamModeUI();
+      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
+      save(state); syncCamModeUI(); syncStampUI();
       applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
