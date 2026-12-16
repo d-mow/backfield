@@ -220,6 +220,9 @@
     letter-spacing: 0.14em; color: rgba(235,233,229,0.55); }
   .readout .fld b { font-family: var(--mono); font-size: 14px; font-weight: 700; line-height: 1;
     font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* a reading not to trust yet — dimmed, never coloured */
+  .readout .fld.weak b { color: rgba(235,233,229,0.55); }
+  .shutter.busy { opacity: 0.55; }
   .readout .site { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em;
     color: rgba(235,233,229,0.55); white-space: nowrap; text-align: right;
     overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; max-width: 34%;
@@ -330,7 +333,7 @@
   .shot-info .si-note { grid-column: 1 / -1; font-family: var(--mono); font-size: 11px;
     line-height: 1.5; color: var(--ink-mid); border-left: 2px solid var(--line); padding-left: 8px; }
   .note-input { width: 100%; background: var(--bg-soft); border: 1px solid var(--line); color: var(--ink);
-    font-family: var(--sans, system-ui); font-size: 16px; padding: 9px 10px; border-radius: 2px; margin-bottom: 8px; }
+    font-family: system-ui; font-size: 16px; padding: 9px 10px; border-radius: 2px; margin-bottom: 8px; }
   .note-input:focus { outline: none; border-color: var(--ink-mid); }
   .shot-info .si-num { font-family: var(--display); font-weight: 800; font-stretch: 125%;
     font-size: 30px; line-height: 1; letter-spacing: -0.02em; color: var(--accent); margin: 2px 0 5px; }
@@ -394,6 +397,7 @@
       <div class="fields" id="vfFields">
         <div class="fld"><i>FRAME</i><b id="vfFrame">—</b></div>
         <div class="fld"><i>BEARING</i><b id="vfBrg">—</b></div>
+        <div class="fld" id="vfGpsFld"><i>GPS</i><b id="vfGps">WAIT</b></div>
         <div class="fld" id="vfElevFld"><i>ELEV</i><b id="vfElev">—</b></div>
       </div>
       <div class="site" id="vfSite"></div>
@@ -585,12 +589,13 @@ const CARDS = ['N','NE','E','SE','S','SW','W','NW'];
 const card = d => CARDS[Math.round(((d % 360) / 45)) % 8];
 
 let currentPosition = null, currentAccuracy = null, currentHeading = null;
+let currentFixAt = 0, currentHeadingAcc = null;   // fix time (ms); compass accuracy in degrees, -1 = needs calibration
 let stream = null, facingMode = 'environment';
 
 // ── capture store — one state object (fieldcam:state) in localStorage ──
 const STATE_KEY = 'fieldcam:state';   // { v, shots, nextSeq, settings }
 const LEGACY_THUMBS_KEY = 'fieldcam:thumbs'; // pre-Batch-2 localStorage thumbs (migrated to IDB on load)
-const SCHEMA_V = 2;   // v2 adds shots[].note (string)
+const SCHEMA_V = 3;   // v2 adds shots[].note (string); v3 adds shots[].headingAccuracy (deg | null)
 
 let shots = [], trash = [], nextSeq = 1;
 let selectedSeq = null;   // which pin is selected on the map (screen only, never printed)
@@ -774,7 +779,8 @@ function normShot(r) {
     heading: Number.isFinite(r.heading) ? r.heading : null,
     accuracy: Number.isFinite(r.accuracy) ? r.accuracy : null,
     timestamp: Number.isFinite(r.timestamp) ? r.timestamp : Date.now(),
-    note: (typeof r.note === 'string') ? r.note.slice(0, 280) : ''   // v2; v1 shots land here as ''
+    note: (typeof r.note === 'string') ? r.note.slice(0, 280) : '',   // v2; v1 shots land here as ''
+    headingAccuracy: Number.isFinite(r.headingAccuracy) ? r.headingAccuracy : null   // v3; older shots land as null
   };
 }
 function load() {
@@ -958,9 +964,27 @@ function startGeolocation() {
     currentPosition = { lat: p.coords.latitude, lng: p.coords.longitude, alt: p.coords.altitude };
     prefetchDialTile(currentPosition.lat, currentPosition.lng);   // ready before the shutter, not at it
     currentAccuracy = p.coords.accuracy;
+    currentFixAt = Date.now(); gpsDenied = false;
+    // coords.heading is direction of travel, not where the camera points — never use it as bearing
     syncReadout();
-    if (p.coords.heading != null && !isNaN(p.coords.heading)) setHeading(p.coords.heading);
-  }, () => {}, { enableHighAccuracy: true, maximumAge: 1000 });
+  }, err => {
+    if (err && err.code === 1) { gpsDenied = true; syncGps(); }
+  }, { enableHighAccuracy: true, maximumAge: 1000 });
+  setInterval(syncGps, 2000);   // ages the fix on screen even when no new one arrives
+}
+let gpsDenied = false;
+const FIX_STALE_MS = 30000;
+const ft = m => Math.round(m * 3.28084);
+function syncGps() {
+  const fld = $('vfGpsFld'), el = $('vfGps'); if (!el) return;
+  let txt, weak = true;
+  if (gpsDenied) txt = 'OFF';
+  else if (!currentPosition) txt = 'WAIT';
+  else if (currentAccuracy == null) txt = 'FIX';
+  else { txt = `\u00B1${ft(currentAccuracy)} FT`; weak = currentAccuracy > 10; }
+  if (currentPosition && Date.now() - currentFixAt > FIX_STALE_MS) weak = true;   // last fix is aging
+  el.textContent = txt;
+  fld.classList.toggle('weak', weak);
 }
 
 // Fills the viewfinder bar from the same values the burn-in will use, and
@@ -998,6 +1022,7 @@ function syncReadout() {
   if (hasAlt) eV.textContent = `${Math.round(currentPosition.alt * 3.28084)} FT`;
   const st = $('vfSite');
   if (st) st.textContent = projectName ? projectName.toUpperCase() : '';
+  syncGps();
   paintBezelMap();
 }
 
@@ -1035,23 +1060,51 @@ function syncReadout() {
   });
 })();
 
+// Readings are smoothed on the circle (sin/cos), time-weighted, so the number
+// holds still while you aim but a real turn still lands within a beat.
+let hdgX = null, hdgY = null, hdgAt = 0;
+const COMPASS_WEAK_DEG = 20;   // iOS reports ±degrees; past this, aim is a guess
+function smoothHeading(h) {
+  const now = performance.now(), rad = h * Math.PI / 180;
+  if (hdgX == null || now - hdgAt > 1000) { hdgX = Math.cos(rad); hdgY = Math.sin(rad); }
+  else {
+    const k = 1 - Math.exp(-(now - hdgAt) / 140);
+    hdgX += (Math.cos(rad) - hdgX) * k; hdgY += (Math.sin(rad) - hdgY) * k;
+  }
+  hdgAt = now;
+  return ((Math.atan2(hdgY, hdgX) * 180 / Math.PI) % 360 + 360) % 360;
+}
+function syncBearingLabel() {
+  const fld = $('vfBrg'); if (!fld) return;
+  const lab = fld.previousElementSibling, a = currentHeadingAcc;
+  // short labels only: the bar has no room to grow on a 390px phone
+  const needsCal = a != null && (a < 0 || a > COMPASS_WEAK_DEG);
+  lab.textContent = !needsCal ? 'BEARING' : a < 0 ? 'CALIBRATE' : `BRG \u00B1${Math.round(a)}\u00B0`;
+  fld.parentElement.classList.toggle('weak', needsCal);
+}
 function setHeading(h) {
   currentHeading = h;
-  const r = Math.round(h);
+  const r = Math.round(h) % 360;
   const brg = $('vfBrg'); if (brg) brg.textContent = `${r}\u00B0 ${card(h)}`;
   // Rotate bezel opposite to heading so the faced direction sits under the lubber line.
   $('bezel').style.transform = `rotate(${-h}deg)`;
 }
 function compassHandler(e) {
   let h = null;
-  if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;
-  else if (e.alpha != null) h = (360 - e.alpha) % 360;
+  if (e.webkitCompassHeading != null) {
+    h = e.webkitCompassHeading;
+    const a = e.webkitCompassAccuracy;
+    if (a != null && !isNaN(a) && a !== currentHeadingAcc) { currentHeadingAcc = a; syncBearingLabel(); }
+  }
+  // alpha is only a compass heading when the event is earth-referenced; a relative
+  // alpha (plain deviceorientation off iOS) would record a bearing that isn't one
+  else if (e.alpha != null && (e.type === 'deviceorientationabsolute' || e.absolute === true)) h = (360 - e.alpha) % 360;
   if (h != null && !isNaN(h)) {
     compassOn = true;          // only true once a REAL reading lands
     clearTimeout(compassWatchdog);
     h = (h + getScreenAngle()) % 360;
     if (h < 0) h += 360;
-    setHeading(h);
+    setHeading(smoothHeading(h));
   }
 }
 let compassOn = false, compassWatchdog = null;
@@ -1113,6 +1166,12 @@ async function startCamera() {
     $('statusText').textContent = 'no camera';
   }
 }
+const camLive = () => !!(stream && video.videoWidth &&
+  stream.getVideoTracks().some(t => t.readyState === 'live'));
+// iOS ends the camera track when the app goes to the background; bring it back on return
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cameraOn && stream && !camLive()) startCamera();
+});
 
 // ── init (permission gate) ──
 async function init(orientPromise) {
@@ -1141,25 +1200,43 @@ $('gateBtn').addEventListener('click', () => {
 });
 
 // ── capture ──
-$('shutter').addEventListener('click', () => {
+// One full-resolution encode at a time: each 12 MP canvas is ~50 MB, and
+// stacking them is how iOS Safari runs out of canvas memory and drops photos.
+let capturing = false;
+$('shutter').addEventListener('click', async () => {
+  if (capturing) return;
+  if (!camLive()) {
+    const ended = stream && !stream.getVideoTracks().some(t => t.readyState === 'live');
+    showToast(!stream ? 'No camera \u2014 check camera permission for this site'
+      : ended ? 'Camera paused \u2014 waking it, tap again' : 'Camera still starting \u2014 tap again', 3000);
+    if (ended && cameraOn) startCamera();
+    return;
+  }
   const f = $('flash'); f.classList.remove('fire'); void f.offsetWidth; f.classList.add('fire');
   const sh = $('shutter'); sh.classList.add('armed'); setTimeout(() => sh.classList.remove('armed'), 300);
+  const now = Date.now();
+  const fixAge = currentPosition ? now - currentFixAt : 0;   // kept even when old: a stale fix beats no fix, and the toast says so
   const seq = nextSeq++;
   const shot = { seq,
     prefix: filePrefix(projectName),   // frozen at capture — renaming later won't rewrite history
     position: currentPosition ? { ...currentPosition } : null,
-    heading: currentHeading, accuracy: currentAccuracy, timestamp: Date.now(), note: '' };
-  if (shot.accuracy != null && shot.accuracy > 10)
-    showToast(`Low GPS accuracy \u2014 \u00B1${Math.round(shot.accuracy * 3.28084)} ft on this capture`, 3200);
+    heading: compassOn ? currentHeading : null,
+    headingAccuracy: compassOn && currentHeadingAcc != null && currentHeadingAcc >= 0 ? currentHeadingAcc : null,
+    accuracy: currentPosition ? currentAccuracy : null, timestamp: now, note: '' };
   shots.push(shot);
   saveShots();
   refreshMapBtn();
-  if (shot.heading == null) {
-    showToast(`Saved <b>${shotFile(shot)}</b> — no bearing (compass not ready)`, 2800);
-  } else {
-    showToast(`Saved <b>${shotFile(shot)}</b>`);
-  }
-  capturePhoto(shot);
+  // one toast carries every caveat, so none overwrites another
+  const warn = [];
+  if (!shot.position) warn.push('no position yet');
+  else if (fixAge > FIX_STALE_MS) warn.push(`GPS fix ${Math.round(fixAge / 1000)}s old`);
+  else if (shot.accuracy != null && shot.accuracy > 10) warn.push(`GPS only \u00B1${ft(shot.accuracy)} ft`);
+  if (shot.heading == null) warn.push('no bearing');
+  else if (currentHeadingAcc != null && (currentHeadingAcc < 0 || currentHeadingAcc > COMPASS_WEAK_DEG)) warn.push('compass needs calibrating');
+  showToast(`Saved <b>${shotFile(shot)}</b>${warn.length ? ' \u2014 ' + warn.join(', ') : ''}`, warn.length ? 3400 : 1800);
+  capturing = true; sh.classList.add('busy');
+  try { await capturePhoto(shot); }
+  finally { capturing = false; sh.classList.remove('busy'); }
 });
 
 // Filename prefix from the project name; falls back to the generic 'field'.
@@ -1283,15 +1360,21 @@ function drawBurnIn(ctx, W, H, shot) {
   if (hdg) fields.push(['BEARING', `${Math.round(shot.heading)}\u00B0 ${card(shot.heading)}`]);
   if (showAlt && shot.position && shot.position.alt != null)
     fields.push(['ELEV', `${Math.round(shot.position.alt * 3.28084)} FT`]);
-  fields.push(['DATE', new Date(shot.timestamp).toISOString().slice(2, 10).replace(/-/g, '.')]);
+  // local calendar date — UTC would roll an evening Austin visit into tomorrow
+  const d = new Date(shot.timestamp), p2 = n => String(n).padStart(2, '0');
+  fields.push(['DATE', `${p2(d.getFullYear() % 100)}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`]);
   if (hdg) fields.push(['LOOKING', LOOK_WORD[card(shot.heading)]]);
 
   const dialR = bh * 0.38;
   // Project sits INSIDE the bar — above it is bare photo, where pale ground
   // makes it unreadable. Its width is reserved so no column runs into it.
   const site = projectName ? projectName.toUpperCase() : '';
+  // Position rides on the photo itself, so a JPEG that leaves the app still says where it was taken.
+  const pos = shot.position;
+  const coord = pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` +
+    (shot.accuracy != null ? ` \u00B1${ft(shot.accuracy)}FT` : '') : '';
   ctx.font = `400 ${lf}px "Space Mono", monospace`;
-  const siteW = site ? ctx.measureText(site).width + W * 0.022 : 0;
+  const siteW = (site || coord) ? Math.max(ctx.measureText(site).width, ctx.measureText(coord).width) + W * 0.022 : 0;
   const limit = W - pad - (hdg ? bh * 1.1 : 0) - siteW;
   let x = pad;
   for (const [i, [k, v]] of fields.entries()) {
@@ -1316,10 +1399,12 @@ function drawBurnIn(ctx, W, H, shot) {
     x += cw + W * 0.022;
   }
 
-  if (site) {
+  if (site || coord) {
+    const rx = W - pad - (hdg ? bh * 1.1 : 0);
     ctx.font = `400 ${lf}px "Space Mono", monospace`;
-    ctx.fillStyle = col; ctx.globalAlpha = 0.55; ctx.textAlign = 'right';
-    ctx.fillText(site, W - pad - (hdg ? bh * 1.1 : 0), H - bh + bh * 0.36);
+    ctx.fillStyle = col; ctx.textAlign = 'right';
+    if (site) { ctx.globalAlpha = 0.55; ctx.fillText(site, rx, H - bh + bh * 0.36); }
+    if (coord) { ctx.globalAlpha = 0.9; ctx.fillText(coord, rx, H - bh + bh * 0.76); }
     ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
 
@@ -1328,7 +1413,7 @@ function drawBurnIn(ctx, W, H, shot) {
 
 async function capturePhoto(shot) {
   const v = video;
-  if (!v.videoWidth) return; // no camera frame (e.g. permission denied)
+  if (!v.videoWidth) { showToast(`<b>${shotFile(shot)}</b> has no photo \u2014 camera dropped out`, 3200); return; }
   const W = v.videoWidth, H = v.videoHeight;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -1338,7 +1423,7 @@ async function capturePhoto(shot) {
   drawBurnIn(ctx, W, H, shot);
 
   const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92));
-  if (!blob) return;
+  if (!blob) { showToast(`<b>${shotFile(shot)}</b> photo failed to encode \u2014 capture is still on the map`, 3600); return; }
 
   // ── store a hard-downscaled thumbnail for printing (IndexedDB, fail-soft) ──
   try {
@@ -1356,6 +1441,7 @@ async function capturePhoto(shot) {
       }
     });
   } catch (e) { /* thumbnail is best-effort */ }
+  cv.width = cv.height = 0;   // hand the 50 MB canvas back now, not at GC
 
   const fname = `${shotFile(shot)}.jpg`;
 
@@ -1632,12 +1718,13 @@ const stampName = ext => `${filePrefix(projectName)}_${new Date().toISOString().
 
 function csvEscape(v){ v = v==null?'':String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
 $('exportBtn').addEventListener('click', () => {
-  const head = ['Photo','Seq','Latitude','Longitude','Heading','Cardinal','Accuracy_m','Timestamp_ISO','Note'];
+  const head = ['Photo','Seq','Latitude','Longitude','Heading','Cardinal','Accuracy_m','Timestamp_ISO','Note','Heading_Accuracy_deg'];
   const rows = shots.map(s => [
     `${shotFile(s)}.jpg`, s.seq,
     s.position ? s.position.lat.toFixed(6) : '', s.position ? s.position.lng.toFixed(6) : '',
     s.heading != null ? Math.round(s.heading) : '', s.heading != null ? card(s.heading) : '',
-    s.accuracy != null ? Math.round(s.accuracy) : '', new Date(s.timestamp).toISOString(), s.note || ''
+    s.accuracy != null ? Math.round(s.accuracy) : '', new Date(s.timestamp).toISOString(), s.note || '',
+    s.headingAccuracy != null ? Math.round(s.headingAccuracy) : ''
   ]);
   const csv = [head, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
   deliverFile(new Blob([csv], { type: 'text/csv' }), stampName('csv'), 'text/csv');
@@ -1704,10 +1791,9 @@ $('jsonFile').addEventListener('change', e => {
       currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
       zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
       saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; showAlt = state.settings.showAlt;
-  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; saveEvery = state.settings.saveEvery;
+      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt;
       save(state);
-      applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn();
+      applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
     } catch (err) { showToast('Restore failed — ' + err.message, 3000); }
@@ -1724,27 +1810,39 @@ $('csvFile').addEventListener('change', e => {
 function parseCsvLine(line){ const o=[]; let c='',q=false; for(let i=0;i<line.length;i++){const ch=line[i];
   if(q){ if(ch==='"'){ if(line[i+1]==='"'){c+='"';i++;} else q=false; } else c+=ch; }
   else { if(ch==='"')q=true; else if(ch===','){o.push(c);c='';} else c+=ch; } } o.push(c); return o; }
+// Merges into the current survey: a row whose number is already on the map is
+// skipped (what's on the phone wins), settings and trash are left alone.
 function importCsv(text){
   const lines = text.split(/\r?\n/).filter(l => l.trim().length);
   if (lines.length < 2) throw new Error('No rows');
   const head = parseCsvLine(lines[0]).map(h => h.trim().toLowerCase());
   const ci = n => head.indexOf(n);
-  const iS=ci('seq'), iLa=ci('latitude'), iLn=ci('longitude'), iH=ci('heading'), iA=ci('accuracy_m'), iT=ci('timestamp_iso');
-  let maxSeq = 0, added = [];
+  const iS=ci('seq'), iLa=ci('latitude'), iLn=ci('longitude'), iH=ci('heading'), iA=ci('accuracy_m'),
+        iT=ci('timestamp_iso'), iN=ci('note'), iP=ci('photo'), iHA=ci('heading_accuracy_deg');
+  if (iS < 0) throw new Error('No Seq column');
+  const num = (c, i) => i >= 0 && c[i] !== undefined && c[i].trim() !== '' ? parseFloat(c[i]) : NaN;
+  const have = new Set([...shots, ...trash].map(s => s.seq));
+  let maxSeq = 0, skipped = 0; const added = [];
   for (let i=1;i<lines.length;i++){ const c=parseCsvLine(lines[i]); const seq=parseInt(c[iS],10); if(isNaN(seq))continue;
-    const la=parseFloat(c[iLa]), ln=parseFloat(c[iLn]);
-    added.push({ seq, position:(!isNaN(la)&&!isNaN(ln))?{lat:la,lng:ln,alt:null}:null,
-      heading: iH>=0&&c[iH]!==''?parseFloat(c[iH]):null, accuracy: iA>=0&&c[iA]!==''?parseFloat(c[iA]):null,
-      timestamp: iT>=0&&c[iT]?Date.parse(c[iT])||Date.now():Date.now() });
+    if (have.has(seq)) { skipped++; continue; }
+    have.add(seq);
+    const la=num(c,iLa), ln=num(c,iLn), h=num(c,iH), a=num(c,iA), ha=num(c,iHA);
+    const m = iP >= 0 ? /^(.+)-\d+\.jpe?g$/i.exec((c[iP] || '').trim()) : null;   // photo name carries the prefix it was saved with
+    added.push({ seq, prefix: m ? m[1] : undefined,
+      position:(!isNaN(la)&&!isNaN(ln))?{lat:la,lng:ln,alt:null}:null,
+      heading: isNaN(h) ? null : h, accuracy: isNaN(a) ? null : a, headingAccuracy: isNaN(ha) ? null : ha,
+      timestamp: iT>=0&&c[iT]?Date.parse(c[iT])||Date.now():Date.now(),
+      note: iN >= 0 ? (c[iN] || '') : '' });
     if(seq>maxSeq)maxSeq=seq;
   }
-  if(!added.length) throw new Error('No valid rows');
+  if(!added.length) { showToast(skipped ? `Nothing new \u2014 all ${skipped} rows are already here` : 'No valid rows', 3000); return; }
   // route through normalize() like any other load — CSV import isn't a bypass
-  const state = normalize({ v: SCHEMA_V, shots: added, nextSeq: Math.max(nextSeq, maxSeq+1),
-    settings: { mapStyle: currentStyle, theme, printOpts } });
+  const state = normalize({ ...currentState(), shots: [...shots, ...added].sort((x, y) => x.seq - y.seq),
+    nextSeq: Math.max(nextSeq, maxSeq+1) });
   shots = state.shots; nextSeq = state.nextSeq;
-  save(state); refreshMapBtn();
+  save(state); refreshMapBtn(); syncReadout();
   closeSettings();
+  showToast(`Imported ${added.length}${skipped ? ` \u00B7 skipped ${skipped} already here` : ''}`, 2800);
   if ($('mapView').classList.contains('active')) drawMap();
 }
 
