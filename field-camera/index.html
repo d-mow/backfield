@@ -174,24 +174,11 @@
   .pv-scroll { flex: 1; overflow-y: auto; padding: 20px 16px max(env(safe-area-inset-bottom), 24px); background: #26262a; }
   .pv-pages { display: flex; flex-direction: column; gap: 18px; align-items: center; }
   .pv-note { text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; color: var(--ink-mid); margin-top: 16px; }
-  /* on-screen "paper" — mirrors the printed sheet (dark ink on white) */
-  /* Paper is laid out at its real size in inches, then scaled down as a whole,
-     so type, map and margins keep the proportions they print at. */
-  .paper-fit { position: relative; }
-  .paper { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; color: #000; padding: 10mm; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,0.4); overflow: hidden; }
+  /* on-screen sheet: the saved JPEG, drawn small */
+  .paper { width: 100%; height: auto; display: block; background: #fff; box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
   .paper-n { font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); align-self: flex-start; margin-bottom: -12px; }
   #pageSeg { margin-top: 14px; }
-  .paper .print-sheet { font-family: 'Space Mono', monospace; font-size: 9pt; line-height: 1.4; color: #000; }
-  .paper .print-wordmark { font-family: 'Archivo', sans-serif; font-weight: 800; font-stretch: 125%; font-size: 13pt; line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
-  .paper .print-eyebrow { font-size: 6.5pt; letter-spacing: 0.24em; text-transform: uppercase; margin: 2pt 0 0; }
-  .paper .print-rule { border: 0; border-top: 1.2pt solid #000; margin: 4pt 0 3.5pt; }
-  .paper .print-meta { font-size: 7pt; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 5pt; }
-  .paper .printMap { width: 100%; height: auto; display: block; border: 0.5pt solid #000; }
-  .paper .print-attr { font-size: 7pt; margin-top: 5pt; }
-  .paper .pgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6pt; margin-top: 6pt; }
-  .paper .pcell { border: 0.5pt solid #000; margin: 0; }
-  .paper .pcell img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
-  .paper .pcell figcaption { font-family: 'Space Mono', monospace; font-size: 7.5pt; padding: 3pt 4pt; border-top: 0.5pt solid #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini.amber-ready { border-color: var(--accent); background: var(--accent); color: var(--bg); }
 
   /* VIEWFINDER */
   .finder { flex: 1; position: relative; overflow: hidden; background: #000; min-height: 0; }
@@ -340,7 +327,11 @@
   .frame-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .frame-bar .seg { flex: 0 0 auto; }
   .frame-bar .seg button { padding: 8px 8px; font-size: 9px; letter-spacing: 0.08em; }
-  .frame-scale { flex: 1; font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
+  .frame-scale { flex: 1; position: relative; font-family: var(--mono); font-size: 11px; text-align: right; white-space: nowrap; }
+  /* invisible native picker over the label: tap the scale to choose one */
+  .frame-scale select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
+  .frame-scale select:disabled { display: none; }
+  #frameScale.pick { border-bottom: 1px solid var(--ink-mid); }
   .frame-bar .ctrl-btn { min-width: 0; white-space: nowrap; }
   #mapCanvas { display: block; }
   .shot-info { padding: 16px 20px max(env(safe-area-inset-bottom), 18px); border-top: 1px solid var(--line);
@@ -363,38 +354,11 @@
   .del-row { display: flex; gap: 8px; }
   .del-row .mini { flex: 1; text-align: center; padding: 10px; }
 
-  /* ===== PRINT (Backfield convention) ===== */
-  @media screen { .print-only { display: none !important; } }
-  @media print {
-    :root { --bg:#fff; --ink:#000; --ink-mid:#2a2a2a; --ink-dim:#555; --line:#000; --line-soft:#999; --accent:#000; }
-    html, body { background:#fff !important; color:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; margin:0; padding:0; overflow:visible !important; height:auto !important; }
-    #app { position: static !important; display:block !important; }
-    .no-print { display:none !important; }
-    .print-only { display:revert !important; }
-    * { box-shadow:none !important; text-shadow:none !important; animation:none !important; transition:none !important; }
-
-    .print-sheet { display:block !important; width:100%; margin:0; padding:0;
-      font-family:'Space Mono', ui-monospace, monospace; font-size:8.5pt; line-height:1.45; color:#000; }
-    .print-wordmark { font-family:'Archivo', system-ui, sans-serif; font-weight:800; font-stretch:125%; font-size:13pt; line-height:1.05; letter-spacing:-0.01em; text-transform:uppercase; }
-    .print-eyebrow { font-size:6.5pt; letter-spacing:0.24em; text-transform:uppercase; color:#000; margin:2pt 0 0; }
-    .print-rule { border:0; border-top:1.2pt solid #000; margin:4pt 0 3.5pt; }
-    .print-meta { font-size:7pt; letter-spacing:0.16em; text-transform:uppercase; margin-bottom:5pt; }
-    .printMap { width:100%; height:auto; display:block; border:0.5pt solid #000; }
-    .print-attr { font-size:6pt; color:#000; margin-top:5pt; }
-    .print-break { break-before:page; page-break-before:always; }
-    /* photo contact grid */
-    .pgrid { display:grid; grid-template-columns:repeat(5, 1fr); gap:6pt; margin-top:6pt; }
-    .pcell { break-inside:avoid; page-break-inside:avoid; border:0.5pt solid #000; margin:0; }
-    .pcell img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
-    .pcell figcaption { font-family:'Space Mono', monospace; font-size:6.5pt; letter-spacing:0.16em; padding:3pt 4pt; border-top:0.5pt solid #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    a[href]::after { content:none !important; }
-  }
 </style>
-<style id="pageStyle">@media print { @page { size: 17in 11in; margin: 10mm; } }</style>
 </head>
 <body>
 <div id="app">
-  <header class="top no-print">
+  <header class="top">
     <div class="masthead">
       <svg class="app-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z"/><path d="M12 11 15 7" stroke-width="2.2"/></svg>
       <div>
@@ -408,7 +372,7 @@
     </div>
   </header>
 
-  <div class="finder no-print">
+  <div class="finder">
     <video id="video" autoplay playsinline muted></video>
     <canvas class="vf-label" id="vfLabel" aria-hidden="true"></canvas>
     <div class="reticle"><span class="v up"></span><span class="v dn"></span><span class="h lf"></span><span class="h rt"></span><span class="c"></span></div>
@@ -435,7 +399,7 @@
     </div>
   </div>
 
-  <div class="controls no-print">
+  <div class="controls">
     <button class="ctrl-btn" id="mapBtn" disabled>Map <span class="num">(0)</span></button>
     <button class="shutter" id="shutter" aria-label="Capture"></button>
     <div class="right-pair">
@@ -444,7 +408,7 @@
     </div>
   </div>
 
-  <div class="map-view no-print" id="mapView">
+  <div class="map-view" id="mapView">
     <div class="map-head">
       <div class="mh-title">Captures</div>
       <div class="zoomers">
@@ -465,7 +429,7 @@
         <button data-frame="fit">Fit photos</button>
         <button data-frame="set">Set frame</button>
       </div>
-      <div class="frame-scale num" id="frameScale">—</div>
+      <label class="frame-scale num"><span id="frameScale">—</span><select id="framePick" aria-label="Map scale"></select></label>
       <button class="ctrl-btn slim" id="frameHere">Center on me</button>
     </div>
     <div class="map-container"><canvas id="mapCanvas"></canvas></div>
@@ -475,21 +439,21 @@
   </div>
 
   <!-- print preview overlay -->
-  <div class="preview no-print" id="preview">
+  <div class="preview" id="preview">
     <div class="pv-head">
-      <div class="pv-title">Print preview</div>
+      <div class="pv-title">Sheet</div>
       <div class="pv-actions">
         <button class="mini" id="previewClose">Close</button>
-        <button class="mini amber" id="previewPrint">Print</button>
+        <button class="mini amber" id="previewSave">Save sheet</button>
       </div>
     </div>
     <div class="pv-scroll"><div class="pv-pages" id="previewPages"></div>
-      <div class="pv-note">Layout preview — exact page breaks and margins are set by your printer.</div>
+      <div class="pv-note">Saved as one JPEG per page, at the page size.</div>
     </div>
   </div>
 
   <!-- how it works -->
-  <div class="settings no-print" id="howSheet">
+  <div class="settings" id="howSheet">
     <div class="set-head"><div class="st">How it works</div></div>
     <div class="set-body">
       <div class="how-step"><span class="n">01</span><div><b>Name the project</b>
@@ -510,7 +474,7 @@
   </div>
 
   <!-- settings overlay (Fore/Folio pattern) -->
-  <div class="settings no-print" id="settings">
+  <div class="settings" id="settings">
     <div class="set-head">
       <div class="st">Settings</div>
     </div>
@@ -567,7 +531,7 @@
         <div class="swatches" id="swatches"></div>
       </div>
       <div class="set-sec">
-        <div class="h">Print</div>
+        <div class="h">Sheet</div>
         <div class="toggle-row"><div class="tl">Map<small>Page 1 · capture map</small></div><button class="tgl on" id="tgMap" data-k="map"></button></div>
         <div class="toggle-row"><div class="tl">Photos<small>Contact grid of captures</small></div><button class="tgl" id="tgPhotos" data-k="photos"></button></div>
         <div class="seg" id="pageSeg">
@@ -577,9 +541,9 @@
         <div class="set-hint" id="pageHint"></div>
         <div class="set-row2" style="margin-top:14px">
           <button class="mini" id="previewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
-          <button class="mini" id="printFromSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>Print</button>
+          <button class="mini" id="saveSheetBtn">Save sheet</button>
         </div>
-        <div class="set-hint">Preview shows the actual sheet on screen before printing. Photos print from stored thumbnails, kept for every capture. Coordinates and bearings are burned into each photo and included in the CSV export.</div>
+        <div class="set-hint">Save sheet makes one JPEG per page at the page size, about 300 dpi, for Photos or Files. Photos come from stored thumbnails, kept for every capture. Coordinates and bearings are burned into each photo and included in the CSV export.</div>
       </div>
       <div class="set-sec">
         <div class="h">Data</div>
@@ -615,7 +579,6 @@
   </div>
 
   <!-- printable two-page sheet (built on demand) -->
-  <div class="print-only print-sheet" id="printSheet"></div>
 </div>
 
 <script>
@@ -2323,6 +2286,8 @@ function syncFrameUI() {
   const sc = printScale(), pg = PAGES[pageSize].name;
   $('frameScale').textContent = sc ? `1"${sc.exact ? '=' : '≈'}${sc.ft}' · ${pg}` : `— · ${pg}`;
   $('frameHere').style.display = mapFrame ? '' : 'none';
+  $('framePick').disabled = !mapFrame; $('frameScale').classList.toggle('pick', !!mapFrame);
+  if (mapFrame) $('framePick').value = mapFrame.scale;
   $('zoomOut').disabled = mapFrame ? mapFrame.scale >= FRAME_SCALES[FRAME_SCALES.length - 1] : zoomOffset <= ZOOM_MIN;
   $('zoomIn').disabled  = mapFrame ? mapFrame.scale <= FRAME_SCALES[0] : zoomOffset >= ZOOM_MAX;
 }
@@ -2335,7 +2300,7 @@ function setFrame(on) {
   if (lat == null) { showToast('No position yet — get a GPS fix to set the frame', 2600); return; }
   const now = printScale();
   const want = now ? now.ft : 40;
-  const scale = FRAME_SCALES.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+  const scale = nearestScale(want);
   mapFrame = { lat, lng, scale }; save(); drawMap();
 }
 function stepScale(d) {
@@ -2348,31 +2313,49 @@ $('frameHere').addEventListener('click', () => {
   if (!currentPosition) { showToast('No position yet', 2000); return; }
   mapFrame.lat = currentPosition.lat; mapFrame.lng = currentPosition.lng; save(); drawMap();
 });
-// Drag to move a set frame. The canvas follows the finger; the map is redrawn
-// at the new centre on release. A drag never counts as a tap on a pin.
-(function framePan() {
-  const cv = $('mapCanvas'); let start = null, moved = false;
+// With a set frame: drag to move it, pinch to change the scale. The canvas follows
+// the fingers; on release the map is redrawn, a pinch snapping to the nearest
+// scale. A gesture never counts as a tap on a pin.
+(function frameGestures() {
+  const cv = $('mapCanvas'), pts = new Map();
+  let g = null;   // { x, y, d, moved }
+  const mid = () => { const a = [...pts.values()]; return a.length > 1
+    ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }
+    : { x: a[0].x, y: a[0].y, d: 0 }; };
   cv.addEventListener('pointerdown', e => {
     if (!mapFrame) return;
-    start = { x: e.clientX, y: e.clientY }; moved = false; cv.setPointerCapture(e.pointerId);
+    cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const c = mid(); g = { x: c.x, y: c.y, d: c.d, moved: g ? g.moved : false, n: pts.size };
   });
   cv.addEventListener('pointermove', e => {
-    if (!start) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y;
-    if (Math.hypot(dx, dy) > 6) moved = true;
-    if (moved) cv.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (!g || !pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const c = mid(), dx = c.x - g.x, dy = c.y - g.y, k = g.d && c.d ? c.d / g.d : 1;
+    if (Math.hypot(dx, dy) > 6 || Math.abs(k - 1) > 0.04) g.moved = true;
+    if (!g.moved) return;
+    cv.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    g.dx = dx; g.dy = dy; g.k = k;
+    if (g.d) $('frameScale').textContent = `1"=${nearestScale(mapFrame.scale / k)}' · ${PAGES[pageSize].name}`;
   });
   const end = e => {
-    if (!start) return;
-    const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null;
+    if (!g || !pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size) return;           // wait for the last finger
+    const { dx = 0, dy = 0, k = 1, moved, d } = g; g = null;
     if (!moved) { cv.style.transform = ''; return; }
     const v = drawMap._view, c = lonLatToTile(v.cLng, v.cLat, v.zoom);
     const p = tileToLonLat(c.x - dx / TILE, c.y - dy / TILE, v.zoom);
-    mapFrame.lat = p.lat; mapFrame.lng = p.lng; save(); drawMap();
+    mapFrame.lat = p.lat; mapFrame.lng = p.lng;
+    if (d) mapFrame.scale = nearestScale(mapFrame.scale / k);
+    save(); drawMap();
     cv.addEventListener('click', ev => ev.stopImmediatePropagation(), { capture: true, once: true });
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 })();
+function nearestScale(ft) { return FRAME_SCALES.reduce((a, b) => Math.abs(Math.log(b / ft)) < Math.abs(Math.log(a / ft)) ? b : a); }
+// the scale label doubles as a picker while a frame is set
+$('framePick').innerHTML = FRAME_SCALES.map(f => `<option value="${f}">1" = ${f}'</option>`).join('');
+$('framePick').addEventListener('change', e => { mapFrame.scale = +e.target.value; save(); drawMap(); });
 
 async function drawMap() {
   const canvas = $('mapCanvas');
@@ -2559,7 +2542,7 @@ function syncToggles() {
   syncToggles();
 }));
 
-// Page size drives @page, the preview paper and the map's shape on the sheet.
+// Page size drives the sheet's pixel size and the map's shape on it.
 const MARGIN_IN = 10 / 25.4, HEAD_IN = 1.05;   // header + attribution line, with room for one wrap
 function sheetMap() {
   const pg = PAGES[pageSize], wi = pg.w - 2 * MARGIN_IN, hi = pg.h - 2 * MARGIN_IN - HEAD_IN;
@@ -2567,127 +2550,210 @@ function sheetMap() {
 }
 function syncPageUI() {
   const pg = PAGES[pageSize];
-  $('pageStyle').textContent = `@media print { @page { size: ${pg.w}in ${pg.h}in; margin: 10mm; } }`;
   document.querySelectorAll('#pageSeg button').forEach(b => b.classList.toggle('on', b.dataset.page === pageSize));
-  $('pageHint').textContent = `${pg.name} landscape. If the print dialog offers a paper size, pick ${pg.name} there too.`;
+  $('pageHint').textContent = `${pg.name} landscape, saved at ${sheetDpi()} dpi.`;
 }
 document.querySelectorAll('#pageSeg button').forEach(b => b.addEventListener('click', () => {
-  pageSize = b.dataset.page; save(); syncPageUI();
+  pageSize = b.dataset.page; save(); syncPageUI(); resetSaveBtns();
 }));
-syncPageUI();
 
-// Build the print sheet pages once — shared by preview AND print (no drift).
-async function buildSheetPages(onStep) {
-  // Report real stages rather than an indeterminate spinner — the map is the slow
-  // part (tile fetches + JPEG encode) and thumbnails come from IndexedDB.
-  const steps = (printOpts.map ? 1 : 0) + (printOpts.photos ? 1 : 0);
-  let done = 0;
-  // Yield a frame after each step, otherwise the long map render blocks the paint
-  // and the progress bar jumps straight from 0 to done.
-  const step = async label => {
-    done++;
-    if (onStep) onStep(done / Math.max(steps,1), label);
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  };
+// ============================================================
+// SITE SHEET — drawn on canvas and saved as JPEG at the page size.
+// One renderer serves the preview and the file, so what you see is what saves.
+// ============================================================
+const SHEET_MAX_PX = 16777216;   // iOS Safari's largest canvas (4096 × 4096)
+const SHEET_TOP_IN = 0.72;       // header block above the map or photo grid
+// 300 dpi where the canvas allows it; 11×17 lands at 299, just under the limit
+function sheetDpi(want = 300) {
+  const pg = PAGES[pageSize]; let d = want;
+  while (Math.round(pg.w * d) * Math.round(pg.h * d) > SHEET_MAX_PX) d--;
+  return d;
+}
+const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+
+// Gather what goes on the sheet once; pages are then drawn at any dpi.
+async function sheetPlan(onStep) {
+  await Promise.all(['800 13px Archivo', '400 10px "Space Mono"', '700 10px "Space Mono"']
+    .map(f => document.fonts.load(f).catch(() => {})));
   const located = shots.filter(s => s.position);
-  const dstr = new Date().toLocaleString();
-  const pages = [];
-  let head = `<div class="print-wordmark">Field Camera.</div>
-    <div class="print-eyebrow">${projectName ? projectName.replace(/[<>&]/g, '') : 'Position + bearing · capture record'}</div>
-    <hr class="print-rule">
-    <div class="print-meta">${shots.length} capture${shots.length===1?'':'s'} &nbsp;·&nbsp; ${located.length} located${(() => { const w = walkStats(); return located.length > 1 ? ` &nbsp;·&nbsp; ${w.dist} walked &nbsp;·&nbsp; ${w.dur}` : ''; })()} &nbsp;·&nbsp; ${dstr}</div>`;
-
-  if (printOpts.map) {
-    let mapImg = '';
-    let scaleNote = '';
-    if (located.length || mapFrame) {
-      // the map image is sized to the page's printable area, so the scale holds on paper
-      const { MW, MH } = sheetMap();
-      const off = document.createElement('canvas'); off.width = MW; off.height = MH;
-      await renderMapInto(off.getContext('2d'), MW, MH, false);
-      mapImg = off.toDataURL('image/jpeg', 0.92);
-      const sc = printScale();
-      if (sc) scaleNote = ` &nbsp;·&nbsp; Scale 1" ${sc.exact ? '=' : '≈'} ${sc.ft}' on ${PAGES[pageSize].name}`;
-    }
-    pages.push(head + (mapImg
-      ? `<img class="printMap" src="${mapImg}" alt="capture map"><div class="print-attr">${STYLES[currentStyle].attrFull}${scaleNote}</div>`
-      : `<div class="print-meta">No located captures to map.</div>`));
-    head = '';
-    await step('Map');
+  const plan = { located, map: null, scale: null, cells: [], missing: 0, date: new Date().toLocaleString() };
+  if (printOpts.map && (located.length || mapFrame)) {
+    // the map keeps the page's printable shape, so its scale holds on paper
+    const { MW, MH } = sheetMap();
+    const off = document.createElement('canvas'); off.width = MW; off.height = MH;
+    await renderMapInto(off.getContext('2d'), MW, MH, false);
+    plan.map = off; plan.scale = printScale();
+    if (onStep) await onStep(0.5, 'Map');
   }
   if (printOpts.photos) {
     const tmap = await getAllThumbs();
     const withThumb = shots.filter(s => tmap[s.seq]);
-    const cells = withThumb.map(s => {
+    plan.missing = shots.length - withThumb.length;
+    plan.cells = await Promise.all(withThumb.map(s => loadImg(tmap[s.seq]).then(img => ({ s, img }), () => ({ s, img: null }))));
+    if (onStep) await onStep(0.8, 'Photos');
+  }
+  // pages: the map, then the contact grid in as many pages as it takes
+  const pages = [];
+  if (printOpts.map) pages.push({ kind: 'map' });
+  if (printOpts.photos) {
+    const per = sheetGrid(1).cols * sheetGrid(1).rows;
+    if (!plan.cells.length) pages.push({ kind: 'photos', cells: [] });
+    for (let i = 0; i < plan.cells.length; i += per) pages.push({ kind: 'photos', cells: plan.cells.slice(i, i + per), from: i + 1 });
+  }
+  plan.pages = pages;
+  return plan;
+}
+// contact grid in pixels at a dpi: 5 across, as many rows as fit under the header
+function sheetGrid(dpi) {
+  const pg = PAGES[pageSize], pt = dpi / 72, m = MARGIN_IN * dpi, cols = 5, gap = 6 * pt;
+  const cw = (pg.w * dpi - 2 * m - gap * (cols - 1)) / cols, ih = cw * 3 / 4, ch = ih + 7.5 * pt * 1.45 + 6 * pt;
+  const avail = pg.h * dpi - 2 * m - HEAD_IN * dpi;
+  return { cols, gap, cw, ih, ch, rows: Math.max(1, Math.floor((avail + gap) / (ch + gap))) };
+}
+function sheetFont(ctx, size, { weight = 400, display = false, track = 0 } = {}) {
+  ctx.font = display ? `800 ${size}px Archivo, system-ui, sans-serif` : `${weight} ${size}px "Space Mono", ui-monospace, monospace`;
+  if ('fontStretch' in ctx) ctx.fontStretch = display ? 'expanded' : 'normal';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${track * size}px`;
+}
+function drawSheetPage(plan, page, n, dpi) {
+  const pg = PAGES[pageSize], W = Math.round(pg.w * dpi), H = Math.round(pg.h * dpi);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), pt = dpi / 72, m = MARGIN_IN * dpi, cw = W - 2 * m;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic';
+  // header: wordmark, project, rule, record line
+  sheetFont(ctx, 13 * pt, { display: true, track: -0.01 }); ctx.fillText('FIELD CAMERA.', m, m + 12 * pt);
+  sheetFont(ctx, 6.5 * pt, { track: 0.24 });
+  ctx.fillText(labelClip(ctx, (projectName || 'Position + bearing · capture record').toUpperCase(), cw), m, m + 23 * pt);
+  ctx.fillRect(m, m + 28 * pt, cw, 1.2 * pt);
+  const w = walkStats(), total = plan.pages.length;
+  const rec = [`${shots.length} capture${shots.length === 1 ? '' : 's'}`, `${plan.located.length} located`,
+    plan.located.length > 1 ? `${w.dist} walked` : '', plan.located.length > 1 ? w.dur : '', plan.date,
+    total > 1 ? `Page ${n} of ${total}` : ''].filter(Boolean).join('  ·  ');
+  sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText(labelClip(ctx, rec.toUpperCase(), cw), m, m + 40 * pt);
+  const top = m + SHEET_TOP_IN * dpi, foot = H - m - 3 * pt;
+  if (page.kind === 'map') {
+    if (plan.map) {
+      const mh = H - 2 * m - HEAD_IN * dpi;
+      ctx.drawImage(plan.map, m, top, cw, mh);
+      ctx.lineWidth = 0.5 * pt; ctx.strokeRect(m, top, cw, mh);
+      const sc = plan.scale;
+      const note = STYLES[currentStyle].attrFull + (sc ? `  ·  Scale 1" ${sc.exact ? '=' : '≈'} ${sc.ft}' on ${pg.name}` : '');
+      sheetFont(ctx, 6.5 * pt); ctx.fillText(labelClip(ctx, note, cw), m, top + mh + 12 * pt);
+    } else { sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText('NO LOCATED CAPTURES TO MAP.', m, top + 10 * pt); }
+  } else {
+    const g = sheetGrid(dpi);
+    page.cells.forEach(({ s, img }, i) => {
+      const x = m + (i % g.cols) * (g.cw + g.gap), y = top + Math.floor(i / g.cols) * (g.ch + g.gap);
+      if (img) {   // cover-crop to 4:3
+        const r = img.width / img.height, sw = r > 4 / 3 ? img.height * 4 / 3 : img.width, sh = r > 4 / 3 ? img.height : img.width * 3 / 4;
+        ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, g.cw, g.ih);
+      }
+      ctx.lineWidth = 0.5 * pt; ctx.strokeRect(x, y, g.cw, g.ch); ctx.fillRect(x, y + g.ih, g.cw, 0.5 * pt);
       const hdg = s.heading != null ? `${Math.round(s.heading)}° ${card(s.heading)}` : '—';
-      const note = s.note ? ` \u2014 ${s.note.replace(/[<>&]/g, '')}` : '';
-      return `<figure class="pcell"><img src="${tmap[s.seq]}" alt="${s.seq}"><figcaption>${String(s.seq).padStart(3,'0')} · ${hdg}${note}</figcaption></figure>`;
-    }).join('');
-    const missing = shots.length - withThumb.length;
-    pages.push((head || '') + `<div class="print-wordmark" style="font-size:10pt;margin:0">Photos</div><hr class="print-rule">
-      ${withThumb.length ? `<div class="pgrid">${cells}</div>` : '<div class="print-meta">No stored photo thumbnails.</div>'}
-      ${missing > 0 ? `<div class="print-attr">${missing} capture${missing===1?'':'s'} without a stored thumbnail (photo is on your device).</div>` : ''}`);
-    await step('Photos');
+      sheetFont(ctx, 7.5 * pt, { weight: 700 });
+      const lead = `${String(s.seq).padStart(3, '0')}  ${hdg}`, cy = y + g.ch - 4.5 * pt;
+      ctx.fillText(lead, x + 4 * pt, cy);
+      if (s.note) {
+        const lx = x + 4 * pt + ctx.measureText(lead + '  ').width;
+        sheetFont(ctx, 7.5 * pt); ctx.fillText(labelClip(ctx, s.note, x + g.cw - 4 * pt - lx), lx, cy);
+      }
+    });
+    sheetFont(ctx, 6.5 * pt);
+    const note = !page.cells.length ? 'No stored photo thumbnails.'
+      : plan.missing > 0 ? `${plan.missing} capture${plan.missing === 1 ? '' : 's'} without a stored thumbnail (photo is on your device).` : '';
+    if (note) ctx.fillText(note, m, page.cells.length ? foot : top + 10 * pt);
   }
-  return pages;
+  return cv;
+}
+// JPEG with its resolution written in, so the file opens at the page size
+function sheetJpeg(cv, dpi) {
+  return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('JPEG encode failed')), 'image/jpeg', 0.9))
+    .then(b => b.arrayBuffer()).then(buf => new Blob([withJfifDpi(new Uint8Array(buf), dpi)], { type: 'image/jpeg' }));
+}
+function withJfifDpi(u, dpi) {
+  const hi = dpi >> 8, lo = dpi & 255;
+  if (u[2] === 0xFF && u[3] === 0xE0 && String.fromCharCode(u[6], u[7], u[8], u[9]) === 'JFIF') {
+    u[13] = 1; u[14] = hi; u[15] = lo; u[16] = hi; u[17] = lo; return u;
+  }
+  const out = new Uint8Array(u.length + 18);
+  out.set(u.subarray(0, 2));
+  out.set([0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, hi, lo, hi, lo, 0, 0], 2);
+  out.set(u.subarray(2), 20);
+  return out;
 }
 
-async function buildAndPrint() {
-  const btn = $('printFromSettings');
+// ── Save sheet: build the JPEGs, then hand them to the share sheet on the next tap
+// (iOS only opens the share sheet straight from a tap, and the build takes a few seconds).
+let sheetFiles = null;
+function busyBtn(btn) {
   const old = btn.innerHTML; btn.disabled = true; btn.classList.add('busy');
-  const setBusy = (pct, label) => {
-    btn.innerHTML = `<span class="barlabel">${label}</span><span class="bar" style="width:${Math.round(pct*100)}%"></span>`;
+  return {
+    set: (pct, label) => { btn.innerHTML = `<span class="barlabel">${label}</span><span class="bar" style="width:${Math.round(pct * 100)}%"></span>`; },
+    done: html => { btn.classList.remove('busy'); btn.innerHTML = html || old; btn.disabled = false; }
   };
-  setBusy(0, 'Building…');
-  try {
-    const pages = await buildSheetPages((pct, label) => setBusy(pct, label + '…'));
-    if (!pages.length) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
-    setBusy(1, 'Preparing…');
-    $('printSheet').innerHTML = pages.join('<div class="print-break"></div>');
-    await new Promise(r => setTimeout(r, 400)); // let images decode
-    window.print();
-  } catch (e) {
-    showToast('Print prep failed — ' + e.message, 3000);
-  } finally {
-    btn.classList.remove('busy'); btn.innerHTML = old; btn.disabled = false;
+}
+const SAVE_LABEL = 'Save sheet';
+function resetSaveBtns() {
+  sheetFiles = null;
+  ['saveSheetBtn', 'previewSave'].forEach(id => { $(id).textContent = SAVE_LABEL; $(id).classList.remove('amber-ready'); });
+}
+async function saveSheet(btn) {
+  if (sheetFiles) {   // second tap: share what was built
+    const files = sheetFiles; resetSaveBtns();
+    try { await navigator.share({ files }); }
+    catch (e) { if (!e || e.name !== 'AbortError') files.forEach(f => deliverFile(f, f.name, 'image/jpeg')); }
+    return;
   }
-}
-$('printFromSettings').addEventListener('click', () => buildAndPrint());
-
-// ── Preview overlay — renders the SAME sheet pages onto on-screen "paper" ──
-async function openPreview() {
-  const btn = $('previewBtn'); const old = btn.innerHTML;
-  btn.disabled = true; btn.classList.add('busy');
-  const setBusy = (pct, label) => {
-    btn.innerHTML = `<span class="barlabel">${label}</span><span class="bar" style="width:${Math.round(pct*100)}%"></span>`;
-  };
-  setBusy(0, 'Building…');
+  if (!printOpts.map && !printOpts.photos) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
+  const b = busyBtn(btn); b.set(0, 'Building…');
   try {
-    const pages = await buildSheetPages((pct, label) => setBusy(pct, label + '…'));
-    if (!pages.length) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
-    setBusy(1, 'Rendering…');
-    const pg = PAGES[pageSize];
-    $('previewPages').innerHTML = pages.map((p, i) =>
-      `<div class="paper-n">Page ${i+1} · ${pg.name}</div><div class="paper-fit"><div class="paper" style="width:${pg.w}in;height:${pg.h}in"><div class="print-sheet">${p}</div></div></div>`).join('');
+    const plan = await sheetPlan(async (p, l) => { b.set(p * 0.6, l + '…'); await new Promise(r => setTimeout(r, 0)); });
+    const dpi = sheetDpi(), blobs = [];
+    for (let i = 0; i < plan.pages.length; i++) {
+      b.set(0.6 + 0.4 * i / plan.pages.length, `Page ${i + 1}…`);
+      await new Promise(r => setTimeout(r, 0));
+      const cv = drawSheetPage(plan, plan.pages[i], i + 1, dpi);
+      blobs.push(await sheetJpeg(cv, dpi));
+      cv.width = cv.height = 0;   // hand the memory back before the next page
+    }
+    const base = stampName('x').replace(/\.x$/, '');
+    const files = blobs.map((bl, i) => new File([bl], `${base}_sheet${blobs.length > 1 ? '-' + (i + 1) : ''}.jpg`, { type: 'image/jpeg' }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      sheetFiles = files;
+      const label = `Share ${files.length} JPEG${files.length === 1 ? '' : 's'}`;
+      b.done(label);
+      ['saveSheetBtn', 'previewSave'].forEach(id => { $(id).textContent = label; $(id).classList.add('amber-ready'); });
+      showToast(`${PAGES[pageSize].name} at ${dpi} dpi — tap Share to save to Photos or Files`, 3200);
+    } else {
+      b.done(); files.forEach(f => deliverFile(f, f.name, 'image/jpeg'));
+    }
+  } catch (e) { b.done(); showToast('Sheet failed — ' + e.message, 3000); }
+}
+$('saveSheetBtn').addEventListener('click', e => saveSheet(e.currentTarget));
+$('previewSave').addEventListener('click', e => saveSheet(e.currentTarget));
+
+// ── Preview: the same pages, drawn small enough for the screen ──
+async function openPreview() {
+  if (!printOpts.map && !printOpts.photos) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
+  const b = busyBtn($('previewBtn')); b.set(0, 'Building…');
+  try {
+    const plan = await sheetPlan(async (p, l) => { b.set(p, l + '…'); await new Promise(r => setTimeout(r, 0)); });
     $('preview').classList.add('active');
-    fitPaper();
-    $('previewPages').querySelectorAll('img').forEach(im => im.addEventListener('load', fitPaper, { once: true }));
+    const pg = PAGES[pageSize], wrap = $('previewPages');
+    const dpi = Math.max(40, Math.min(150, Math.round(wrap.clientWidth * (window.devicePixelRatio || 1) / pg.w)));
+    wrap.innerHTML = '';
+    plan.pages.forEach((p, i) => {
+      const n = document.createElement('div'); n.className = 'paper-n'; n.textContent = `Page ${i + 1} · ${pg.name}`;
+      const cv = drawSheetPage(plan, p, i + 1, dpi); cv.className = 'paper';
+      wrap.append(n, cv);
+    });
   } catch (e) { showToast('Preview failed — ' + e.message, 3000); }
-  finally { btn.classList.remove('busy'); btn.innerHTML = old; btn.disabled = false; }
+  finally { b.done(); }
 }
-// scale each true-size sheet to the width available, keeping its proportions
-function fitPaper() {
-  const avail = $('previewPages').clientWidth;
-  document.querySelectorAll('#previewPages .paper-fit').forEach(f => {
-    const p = f.firstElementChild, k = Math.min(1, avail / p.offsetWidth);
-    p.style.transform = `scale(${k})`;
-    f.style.width = p.offsetWidth * k + 'px'; f.style.height = p.offsetHeight * k + 'px';
-  });
-}
-window.addEventListener('resize', () => { if ($('preview').classList.contains('active')) fitPaper(); });
 $('previewBtn').addEventListener('click', openPreview);
 $('previewClose').addEventListener('click', () => $('preview').classList.remove('active'));
-$('previewPrint').addEventListener('click', () => { $('preview').classList.remove('active'); buildAndPrint(); });
+syncPageUI();
 
 // resize redraw
 window.addEventListener('resize', () => { if ($('mapView').classList.contains('active')) { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawMap, 200); } });
