@@ -555,7 +555,6 @@
         <div class="seg" id="stampSeg" style="margin-top:10px">
           <button data-stamp="ledger">Ledger</button>
           <button data-stamp="caption">Caption</button>
-          <button data-stamp="siteline">Site Line</button>
         </div>
         <div class="set-hint" id="stampHint"></div>
         <div class="toggle-row" style="margin-top:14px"><div class="tl">Map in compass<small>Burns a map snippet into the dial</small></div><button class="tgl on" id="tgAerial" data-k="aerial"></button></div>
@@ -665,7 +664,7 @@ let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, s
 let saveEvery = 10;
 let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
-const STAMP_KEYS = ['ledger', 'caption', 'siteline'];
+const STAMP_KEYS = ['ledger', 'caption'];
 let stampStyle = 'ledger'; // which photo label is burned in — see STAMP_STYLES
 let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
@@ -823,7 +822,8 @@ function normalize(raw) {
     saveEvery: [0, 5, 10, 20].includes(set.saveEvery) ? set.saveEvery : 10,
     useAerial: set.useAerial !== false,
     camMode: set.camMode === 'native' ? 'native' : 'app',
-    stampStyle: STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
+    // Site Line was folded into Caption; the other retired labels fall back to Ledger
+    stampStyle: set.stampStyle === 'siteline' ? 'caption' : STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
     pageSize: set.pageSize === 'letter' ? 'letter' : '11x17',
     mapFrame: (f => f && typeof f === 'object' && Number.isFinite(f.lat) && Math.abs(f.lat) < 85 &&
       Number.isFinite(f.lng) && Math.abs(f.lng) <= 180 && FRAME_SCALES.includes(f.scale)
@@ -1641,22 +1641,12 @@ function labelFit(ctx, w, size, floor, s, max) {
   while (ctx.measureText(s).width > max && size > floor) { size -= 0.5; labelFont(ctx, w, size); }
   return size;
 }
-function floatDial(ctx, W, H, top, pad, u, shot) {
-  const R = u * 92;
+function floatDial(ctx, W, H, top, pad, u, shot, R = u * 92) {
   if (shot.heading != null) burnDial(ctx, W - pad - R * 1.3, top - pad - R * 1.3, R, shot.heading, shot.position);
 }
 
+// Caption: one line led by the project name, with a small map compass above.
 function stampCaption(ctx, W, H, shot) {
-  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
-  const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh;
-  labelBand(ctx, W, top, bh);
-  const line = [f.frame, f.brg, f.pos, f.elev, f.date, f.site].filter(Boolean).join('   ');
-  const size = labelFit(ctx, 700, u * 24, u * 14, line, W - pad * 2);
-  labelText(ctx, labelClip(ctx, line, W - pad * 2), pad, top + bh / 2 + size * 0.36);
-  floatDial(ctx, W, H, top, pad, u, shot);
-}
-
-function stampSiteLine(ctx, W, H, shot) {
   const f = stampFacts(shot), u = Math.min(W, H) / 1000;
   const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh;
   labelBand(ctx, W, top, bh);
@@ -1673,13 +1663,12 @@ function stampSiteLine(ctx, W, H, shot) {
     labelText(ctx, lead, x, y); x += ctx.measureText(lead + '   ').width;
   }
   labelFont(ctx, 400, size); labelText(ctx, labelClip(ctx, rest, W - pad - x), x, y, 0.8);
-  floatDial(ctx, W, H, top, pad, u, shot);
+  floatDial(ctx, W, H, top, pad, u, shot, u * 60);
 }
 
 const STAMP_STYLES = [
   { key: 'ledger',    name: 'Ledger',    draw: stampLedger },
-  { key: 'caption',   name: 'Caption',   draw: stampCaption },
-  { key: 'siteline',  name: 'Site Line', draw: stampSiteLine }
+  { key: 'caption',   name: 'Caption',   draw: stampCaption }
 ];
 function drawBurnIn(ctx, W, H, shot) {
   (STAMP_STYLES.find(t => t.key === stampStyle) || STAMP_STYLES[0]).draw(ctx, W, H, shot);
@@ -1872,8 +1861,7 @@ function armEmptyTrash() {
 // can still be judged.
 const LABEL_HINT = {
   ledger: 'Labeled columns with a small map compass in the bar.',
-  caption: 'One line of data on a thin band, with a large map compass above it.',
-  siteline: 'One line led by the project name, with a large map compass above it.'
+  caption: 'One line led by the project name, with a small map compass above it.'
 };
 const SAMPLE_POS = { lat: 30.26690, lng: -97.77290, alt: 152 };
 function renderLabelPreview() {
