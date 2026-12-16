@@ -12,41 +12,52 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  /* Field Camera — one display face (Archivo Expanded wordmark),
-     Space Mono for labels + numerals, single cyan accent. */
+  /* Field Camera — the Backfield room system. Screen chrome is IBM Plex
+     (Condensed for names, Mono for labels and numerals, Sans for sentences).
+     Archivo and Space Mono stay loaded for the burned-in label and the sheet,
+     which this pass does not touch.
+
+     Two sets of tokens. The surfaces (gate, captures, settings, sheet
+     preview, the control rail) take the theme's ground — the orange room
+     by default. The camera (header + finder) is always black: the
+     photograph is the content, and the chrome over it stays out of the way. */
   :root {
-    /* Mono — default (screen affordance: mono is the default per skill) */
-    --bg:        #0d0d0c;
-    --bg-soft:   #181716;
-    --line:      rgba(235,233,229,0.13);
-    --line-soft: rgba(235,233,229,0.07);
-    --ink:       #ebe9e5;
-    --ink-mid:   #a6a296;
-    --ink-dim:   #736f64;
-    --accent:    #f7f7f7;
-    --display:   'Archivo', system-ui, sans-serif;
-    --num:       'Space Mono', ui-monospace, monospace;
-    --mono:      'Space Mono', ui-monospace, monospace;
+    --display: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+    --num:     'IBM Plex Mono', ui-monospace, monospace;
+    --mono:    'IBM Plex Mono', ui-monospace, monospace;
+    --sans:    'IBM Plex Sans', system-ui, sans-serif;
+    /* camera — fixed */
+    --cam-bg:#0d0d0c; --cam-bg-soft:#181716; --cam-ink:#ebe9e5; --cam-ink-mid:#a6a296; --cam-ink-dim:#736f64;
+    --cam-line:rgba(235,233,229,0.13); --cam-line-soft:rgba(235,233,229,0.07); --cam-accent:#ef7636;
   }
-  /* Named themes — keys stable forever; only display names may change */
-  body[data-theme="blueprint"] {
-    --bg:#14171b; --bg-soft:#181c20;
-    --line:rgba(197,200,205,0.13); --line-soft:rgba(197,200,205,0.07);
-    --ink:#c5c8cd; --ink-mid:#868e98; --ink-dim:#5f656d; --accent:#8a93a0;
-  }
-  body[data-theme="bone"] {
-    --bg:#e6e8ea; --bg-soft:#d5d9dc;
-    --line:rgba(26,31,35,0.18); --line-soft:rgba(26,31,35,0.09);
-    --ink:#1a1f23; --ink-mid:#56626c; --ink-dim:#67747e; --accent:#35648d;
-  }
+  /* Named grounds — keys stable forever; only display names may change.
+     'room' is Field Camera's own (the homepage room); '' is Mono. */
+  body { --s-bg:#0d0d0c; --s-bg-soft:#181716; --s-line:rgba(235,233,229,0.13); --s-line-soft:rgba(235,233,229,0.07);
+    --s-ink:#ebe9e5; --s-ink-mid:#a6a296; --s-ink-dim:#736f64; --s-accent:#ef7636; }
+  body[data-theme="room"] { --s-bg:#ef7636; --s-bg-soft:#e86b2b; --s-line:#a55429; --s-line-soft:#c8642f;
+    --s-ink:#16120f; --s-ink-mid:#251912; --s-ink-dim:#4a2d1b; --s-accent:#16120f; }
+  body[data-theme="blueprint"] { --s-bg:#14171b; --s-bg-soft:#181c20; --s-line:rgba(197,200,205,0.13); --s-line-soft:rgba(197,200,205,0.07);
+    --s-ink:#c5c8cd; --s-ink-mid:#868e98; --s-ink-dim:#5f656d; --s-accent:#8a93a0; }
+  body[data-theme="bone"] { --s-bg:#e6e8ea; --s-bg-soft:#d5d9dc; --s-line:rgba(26,31,35,0.18); --s-line-soft:rgba(26,31,35,0.09);
+    --s-ink:#1a1f23; --s-ink-mid:#56626c; --s-ink-dim:#67747e; --s-accent:#35648d; }
+  /* surfaces read the theme… */
+  body, .gate, body.gated header.top, body.settings-open header.top {
+    --bg:var(--s-bg); --bg-soft:var(--s-bg-soft); --line:var(--s-line); --line-soft:var(--s-line-soft);
+    --ink:var(--s-ink); --ink-mid:var(--s-ink-mid); --ink-dim:var(--s-ink-dim); --accent:var(--s-accent); }
+  /* …the camera does not */
+  header.top, .finder {
+    --bg:var(--cam-bg); --bg-soft:var(--cam-bg-soft); --line:var(--cam-line); --line-soft:var(--cam-line-soft);
+    --ink:var(--cam-ink); --ink-mid:var(--cam-ink-mid); --ink-dim:var(--cam-ink-dim); --accent:var(--cam-accent); }
+  /* colour is inherited as a computed value, so every scope that swaps tokens restates it */
+  header.top, .finder, .gate, .controls, body.gated header.top, body.settings-open header.top { color: var(--ink); }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
   body { font-family: var(--mono); font-size: 12px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
   button { font-family: inherit; color: inherit; cursor: pointer; }
   .num { font-family: var(--num); font-variant-numeric: tabular-nums; }
-  .label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); }
+  .label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); }
 
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
 
@@ -54,22 +65,28 @@
   :root { --header-h: calc(max(env(safe-area-inset-top), 14px) + 44px); }
   header.top { position: absolute; top: 0; left: 0; right: 0; z-index: 35;
     padding: max(env(safe-area-inset-top), 14px) 20px 12px;
-    display: flex; justify-content: space-between; align-items: baseline;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
     background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
   body.settings-open header.top { background: var(--bg); z-index: 50; }
-  .brand { font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 16px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
+  .brand { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
+  body.gated .masthead { visibility: hidden; }
   .brand .dot { color: var(--accent); }
-  .brand-sub { font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); margin-top: 3px; }
-  .status { text-align: right; font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); }
+  /* the tagline belongs to the gate; over the finder the brand is one line */
+  body:not(.gated) .brand-sub { display: none; }
+  .brand-sub { font-family: var(--mono); white-space: nowrap; font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); margin-top: 3px; }
+  .status { text-align: right; white-space: nowrap; font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); }
   .held { display: none; margin-left: 8px; font-family: var(--mono); font-size: 9px;
     letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
     border: 1px solid var(--accent); border-radius: 2px; padding: 2px 6px; }
   .held.show { display: inline-block; }
+  /* 390px cannot hold the name, the status and a held count — the ring stands in for the name while photos are held */
+  header.top:has(.held.show) .brand { display: none; }
   .status .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; animation: pulse 2s infinite; }
   @keyframes pulse { 50% { opacity: 0.3; } }
-  .masthead { display: flex; align-items: center; gap: 11px; }
+  .masthead { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .masthead > div { min-width: 0; }
   .app-mark { width: 26px; height: 26px; color: var(--ink); flex-shrink: 0; }
-  .head-right { display: flex; align-items: center; gap: 14px; }
+  .head-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
   @media (max-width: 359px) {
     .status span:last-child { display: none; }
   }
@@ -92,25 +109,26 @@
   .settings.active { display: flex; }
   .set-head { display: flex; align-items: center;
     padding: 14px 20px 12px; border-bottom: 1px solid var(--line); }
-  .set-head .st { font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 16px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
+  .set-head .st { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
   .set-body { flex: 1; overflow-y: auto; padding: 8px 20px 32px; }
   .set-sec { margin-top: 24px; }
-  .set-sec > .h { font-family: var(--mono); font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  .set-sec > .h { font-family: var(--mono); font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
   /* theme swatches (Fore pattern: preview + name + subtitle) */
   .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .swatch { border: 1px solid var(--line); border-radius: 2px; padding: 10px; text-align: left; background: none; color: var(--ink); display: flex; gap: 10px; align-items: center; transition: border-color .12s; }
+  .swatch { border: 1px solid var(--line); border-radius: 0; padding: 10px; text-align: left; background: none; color: var(--ink); display: flex; gap: 10px; align-items: center; transition: border-color .12s; }
   .swatch:active { border-color: var(--ink); }
   .swatch.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
   .sw-prev { width: 30px; height: 30px; border: 1px solid var(--line); flex-shrink: 0; position: relative; }
   .sw-prev i { position: absolute; width: 9px; height: 9px; border-radius: 50%; right: 4px; bottom: 4px; }
+  .swatch > span:last-child { display: flex; flex-direction: column; min-width: 0; }
   .sw-name { font-family: var(--mono); font-size: 12px; }
   .sw-sub { font-family: var(--mono); font-size: 8px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); margin-top: 2px; }
   .set-row2 { display: flex; gap: 8px; }
   .set-row2 .mini { flex: 1; text-align: center; padding: 12px 8px; display: flex; align-items: center; justify-content: center; gap: 7px; }
   .set-row2 .mini svg { width: 14px; height: 14px; }
-  .set-hint { font-family: var(--mono); font-size: 10px; line-height: 1.6; color: var(--ink-mid); margin-top: 10px; }
+  .set-hint { font-family: var(--sans); font-size: 12px; line-height: 1.55; color: var(--ink-mid); margin-top: 10px; }
   .set-meta { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
-  .set-input { width: 100%; background: none; border: 1px solid var(--line); border-radius: 2px;
+  .set-input { width: 100%; background: none; border: 1px solid var(--line); border-radius: 0;
     padding: 12px 14px; color: var(--ink); font-family: var(--mono);
     font-size: 16px; /* 16px minimum — smaller makes iOS zoom on focus */ }
   .set-input::placeholder { color: var(--ink-dim); }
@@ -118,9 +136,9 @@
   .mini.wide { width: 100%; text-align: center; padding: 13px; }
   .storage-bar { height: 3px; background: var(--line); border-radius: 2px; margin-top: 12px; overflow: hidden; }
   .storage-bar span { display: block; height: 100%; width: 0; background: var(--ink-mid); transition: width .3s; }
-  .storage-bar span.warn { background: var(--accent); }
+  .storage-bar span.warn { background: var(--ink); }
   .seg { display: flex; gap: 6px; }
-  .seg button { flex: 1; background: none; border: 1px solid var(--line); border-radius: 2px;
+  .seg button { flex: 1; background: none; border: 1px solid var(--line); border-radius: 0;
     color: var(--ink-mid); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em;
     text-transform: uppercase; padding: 11px 6px; transition: border-color .12s, color .12s; }
   /* four-up interval picker needs tighter tracking to fit at 393px */
@@ -134,7 +152,7 @@
   /* busy state with real progress — the sheet build is staged, so show the stage */
   .mini.busy { position: relative; overflow: hidden; color: var(--ink-mid); }
   .mini.busy .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
-    background: var(--accent); transition: width .25s ease; }
+    background: var(--ink); transition: width .25s ease; }
   @keyframes bfPulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
   .mini.busy .barlabel { position: relative; z-index: 1; animation: bfPulse 1.1s ease-in-out infinite; }
   .bf-link { display: inline-block; margin-top: 10px; font-family: var(--mono); font-size: 10px;
@@ -145,22 +163,22 @@
   .how-step { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 0;
     border-bottom: 1px solid var(--line-soft); }
   .how-step:last-of-type { border-bottom: none; }
-  .how-step .n { font-family: var(--display); font-weight: 800; font-stretch: 125%;
-    font-size: 12px; color: var(--ink-dim); padding-top: 2px; }
+  .how-step .n { font-family: var(--display); font-weight: 600;
+    font-size: 13px; color: var(--ink-dim); padding-top: 2px; }
   .how-step b { font-family: var(--mono); font-size: 12px; display: block; margin-bottom: 4px; }
-  .how-step p { font-family: var(--mono); font-size: 10px; line-height: 1.6; color: var(--ink-mid); margin: 0; }
-  .how-note { margin-top: 18px; padding: 14px; border: 1px dashed var(--line);
-    font-family: var(--mono); font-size: 10px; line-height: 1.6; color: var(--ink-mid); }
+  .how-step p { font-family: var(--sans); font-size: 12px; line-height: 1.55; color: var(--ink-mid); margin: 0; }
+  .how-note { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line);
+    font-family: var(--sans); font-size: 12px; line-height: 1.55; color: var(--ink-mid); }
 
   /* print options toggles */
   .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid var(--line-soft); }
   .toggle-row:last-child { border-bottom: none; }
   .toggle-row .tl { font-family: var(--mono); font-size: 12px; }
-  .toggle-row .tl small { display: block; font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); margin-top: 2px; }
-  .tgl { width: 42px; height: 24px; border: 1px solid var(--line); border-radius: 2px; background: none; position: relative; flex-shrink: 0; }
+  .toggle-row .tl small { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); margin-top: 2px; }
+  .tgl { width: 42px; height: 24px; border: 1px solid var(--line); border-radius: 0; background: none; position: relative; flex-shrink: 0; }
   .tgl::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--ink-dim); transition: transform .16s, background .16s; }
   .tgl.on { border-color: var(--ink); }
-  .tgl.on::after { transform: translateX(18px); background: var(--accent); }
+  .tgl.on::after { transform: translateX(18px); background: var(--ink); }
 
 
   /* print preview overlay */
@@ -168,17 +186,18 @@
   .preview.active { display: flex; }
   .pv-head { display: flex; justify-content: space-between; align-items: center;
     padding: max(env(safe-area-inset-top), 16px) 20px 14px; border-bottom: 1px solid var(--line); }
-  .pv-title { font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 16px; text-transform: uppercase; letter-spacing: -0.01em; }
+  .pv-title { font-family: var(--display); font-weight: 600; font-size: 17px; text-transform: uppercase; letter-spacing: -0.01em; }
   .pv-actions { display: flex; gap: 8px; }
-  .mini.amber { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-  .pv-scroll { flex: 1; overflow-y: auto; padding: 20px 16px max(env(safe-area-inset-bottom), 24px); background: #26262a; }
+  .mini.amber { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  /* the sheet sits in a neutral well whatever the ground, so the paper reads as paper */
+  .pv-scroll { flex: 1; overflow-y: auto; padding: 20px 16px max(env(safe-area-inset-bottom), 24px); background: #26262a; color: var(--cam-ink-mid); }
   .pv-pages { display: flex; flex-direction: column; gap: 18px; align-items: center; }
-  .pv-note { text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; color: var(--ink-mid); margin-top: 16px; }
+  .pv-note { text-align: center; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; color: var(--cam-ink-mid); margin-top: 16px; }
   /* on-screen sheet: the saved JPEG, drawn small */
   .paper { width: 100%; height: auto; display: block; background: #fff; box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
-  .paper-n { font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-mid); align-self: flex-start; margin-bottom: -12px; }
+  .paper-n { font-family: var(--mono); font-size: 8px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--cam-ink-mid); align-self: flex-start; margin-bottom: -12px; }
   #pageSeg { margin-top: 14px; }
-  .mini.amber-ready { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+  .mini.amber-ready { border-color: var(--ink); background: var(--ink); color: var(--bg); }
 
   /* VIEWFINDER */
   .finder { flex: 1; position: relative; overflow: hidden; background: #000; min-height: 0; }
@@ -241,9 +260,9 @@
   /* CONTROLS */
   .controls { position: relative; z-index: 8;
     padding: 14px 24px max(env(safe-area-inset-bottom), 20px);
-    background: var(--bg); border-top: 1px solid var(--line);
+    background: var(--bg); border-top: 1px solid var(--line); color: var(--ink);
     display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .ctrl-btn { background: none; border: 1px solid var(--line); border-radius: 2px;
+  .ctrl-btn { background: none; border: 1px solid var(--line); border-radius: 0;
     font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--ink); padding: 11px 14px; min-width: 92px; text-align: center; transition: border-color 0.15s; }
   .ctrl-btn:hover { border-color: var(--ink-mid); }
@@ -270,13 +289,13 @@
 
   /* toast — capture-confirm + errors; above overlays so Settings errors are visible */
   .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); transform: translateX(-50%) translateY(8px);
-    z-index: 70; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 2px;
+    z-index: 70; background: var(--cam-bg-soft); border: 1px solid var(--cam-line); border-radius: 0; color: var(--cam-ink);
     padding: 9px 15px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--ink); opacity: 0; transition: 0.25s; pointer-events: none; white-space: normal; max-width: min(88vw, 360px); text-align: center; line-height: 1.4; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast b { color: var(--accent); }
+  .toast b { color: var(--cam-accent); }
   .toast.has-action { pointer-events: auto; }
-  .toast-undo { background: none; border: 1px solid var(--line); border-radius: 2px; color: var(--ink);
+  .toast-undo { background: none; border: 1px solid var(--cam-line); border-radius: 0; color: var(--cam-ink);
     font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
     padding: 5px 10px; margin-left: 4px; }
   /* trash list */
@@ -287,41 +306,48 @@
   .trash-row .tinfo small { display: block; font-size: 9px; color: var(--ink-dim); margin-top: 2px;
     letter-spacing: 0.1em; }
   .trash-row .mini { padding: 7px 12px; font-size: 9px; }
-  .trash-empty { font-family: var(--mono); font-size: 10px; color: var(--ink-mid); line-height: 1.6; }
+  .trash-empty { font-family: var(--sans); font-size: 12px; color: var(--ink-mid); line-height: 1.55; }
 
   /* PERMISSION GATE */
+  /* The gate is the app's room — the same orange ground, mark and name as
+     the homepage, so opening the app and opening its page feel like one door. */
   .gate { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 32px; background: var(--bg); }
-  .gate p { color: var(--ink-mid); font-size: 12px; line-height: 1.7; max-width: 280px; margin-bottom: 28px; }
-  .gate .g-input { width: min(280px, 76vw); margin-bottom: 18px; background: none; border: 1px solid var(--line);
-    border-radius: 2px; padding: 12px 14px; color: var(--ink); font-family: var(--mono);
-    font-size: 16px; /* 16px minimum — anything smaller makes iOS zoom on focus */
-    text-align: center; }
-  .gate .g-input::placeholder { color: var(--ink-dim); font-size: 13px; letter-spacing: 0.08em; }
-  .gate .g-input:focus { outline: none; border-color: var(--ink-mid); }
-  .gate .g-btn { border: 1px solid var(--ink); border-radius: 2px; padding: 14px 28px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; background: var(--ink); color: var(--bg); }
-  .gate .g-btn:active { transform: scale(0.97); }
+    align-items: stretch; justify-content: flex-end; text-align: left;
+    padding: calc(var(--header-h) + 6px) 24px 28px; background: var(--bg); color: var(--ink); overflow: hidden; }
+  .gate .g-mark { width: 84px; height: 84px; color: var(--ink); display: block; margin-bottom: auto; flex-shrink: 0; }
+  .gate .g-name { font-family: var(--display); font-weight: 600; text-transform: uppercase;
+    font-size: clamp(56px, 19vw, 84px); line-height: .84; letter-spacing: -0.01em; margin-left: -0.04em; }
+  .gate p { font-family: var(--sans); color: var(--ink-mid); font-size: 13px; line-height: 1.55; max-width: 26em; margin: 22px 0 0; }
+  .gate .g-input { width: 100%; margin-top: 26px; background: none; border: 0; border-bottom: 1px solid var(--line);
+    border-radius: 0; padding: 12px 2px; color: var(--ink); font-family: var(--mono);
+    font-size: 16px; /* 16px minimum — anything smaller makes iOS zoom on focus */ }
+  .gate .g-input::placeholder { color: var(--ink-dim); font-size: 13px; letter-spacing: 0.04em; }
+  .gate .g-input:focus { outline: none; border-color: var(--ink); }
+  .gate .g-btn { align-self: flex-end; margin-top: 26px; border: 0; border-radius: 0; padding: 17px 24px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; background: var(--ink); color: var(--bg); }
+  .gate .g-btn:active { transform: scale(0.975); }
+  @media (max-height: 700px) { .gate .g-mark { width: 60px; height: 60px; } .gate .g-name { font-size: clamp(48px, 15vw, 64px); } }
 
   /* MAP OVERLAY */
   .map-view { position: absolute; inset: 0; z-index: 40; background: var(--bg); display: none; flex-direction: column; }
   .map-view.active { display: flex; }
   .map-head { padding: max(env(safe-area-inset-top), 16px) 20px 12px;
     display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
-  .map-head .mh-title { font-family: var(--display); font-weight: 800; font-stretch: 125%; font-size: 16px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
+  .map-head .mh-title { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
   .map-head .mh-actions { display: flex; gap: 8px; }
   .zoomers { display: flex; gap: 6px; margin-right: auto; margin-left: 14px; }
-  .zbtn { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 2px; background: none;
+  .zbtn { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 0; background: none;
     color: var(--ink); font-family: var(--mono); font-size: 14px; line-height: 1; display: flex;
     align-items: center; justify-content: center; transition: border-color .15s, opacity .15s; }
   .zbtn:active { border-color: var(--ink); }
   .zbtn:disabled { opacity: 0.3; }
-  .ctrl-btn.primary { border-color: var(--accent); background: var(--accent); color: #0c0c0d; }
+  .ctrl-btn.primary { border-color: var(--ink); background: var(--ink); color: var(--bg); }
   .style-bar { display: flex; border-bottom: 1px solid var(--line); }
   .style-seg { flex: 1; background: none; border: none; border-right: 1px solid var(--line);
     font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--ink-dim); padding: 9px 2px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
   .style-seg:last-child { border-right: none; }
-  .style-seg.active { color: #0c0c0d; background: var(--accent); }
+  .style-seg.active { color: var(--bg); background: var(--ink); }
   .map-container { flex: 1; position: relative; overflow: hidden; min-height: 200px; }
   #mapCanvas { touch-action: none; }
   .frame-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -339,24 +365,24 @@
   .shot-info .label { margin-bottom: 3px; }
   .shot-info .v { font-family: var(--num); font-size: 16px; font-variant-numeric: tabular-nums; line-height: 1.3; }
   .shot-info .v.small { font-size: 12px; color: var(--ink-mid); }
-  .shot-info .si-note { grid-column: 1 / -1; font-family: var(--mono); font-size: 11px;
+  .shot-info .si-note { grid-column: 1 / -1; font-family: var(--sans); font-size: 12px;
     line-height: 1.5; color: var(--ink-mid); border-left: 2px solid var(--line); padding-left: 8px; }
   .note-input { width: 100%; background: var(--bg-soft); border: 1px solid var(--line); color: var(--ink);
     font-family: system-ui; font-size: 16px; padding: 9px 10px; border-radius: 2px; margin-bottom: 8px; }
   .note-input:focus { outline: none; border-color: var(--ink-mid); }
-  .shot-info .si-num { font-family: var(--display); font-weight: 800; font-stretch: 125%;
-    font-size: 30px; line-height: 1; letter-spacing: -0.02em; color: var(--accent); margin: 2px 0 5px; }
+  .shot-info .si-num { font-family: var(--display); font-weight: 300;
+    font-size: 44px; line-height: .9; letter-spacing: -0.02em; color: var(--ink); margin: 2px 0 5px; }
   .si-actions { grid-column: 1 / -1; margin-top: 4px; }
-  .mini { background: none; border: 1px solid var(--line); border-radius: 2px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); padding: 8px 12px; }
+  .mini { background: none; border: 1px solid var(--line); border-radius: 0; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); padding: 8px 12px; }
   .mini.danger { border-color: var(--ink); color: var(--ink); }
   .mini.danger.filled { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .del-warn { display: block; font-family: var(--mono); font-size: 10px; line-height: 1.5; color: var(--ink-mid); margin-bottom: 8px; }
+  .del-warn { display: block; font-family: var(--sans); font-size: 12px; line-height: 1.5; color: var(--ink-mid); margin-bottom: 8px; }
   .del-row { display: flex; gap: 8px; }
   .del-row .mini { flex: 1; text-align: center; padding: 10px; }
 
 </style>
 </head>
-<body>
+<body class="gated">
 <div id="app">
   <header class="top">
     <div class="masthead">
@@ -393,6 +419,8 @@
     <div class="flash" id="flash"></div>
     <div class="toast" id="toast"></div>
     <div class="gate" id="gate">
+      <svg class="g-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+      <h1 class="g-name">Field<br>Camera</h1>
       <p>Records exactly where you stood and which way you faced. Enable camera, location, and compass — iOS asks for each.</p>
       <input class="g-input" id="gateProject" type="text" placeholder="Project name (optional)" maxlength="60" autocomplete="off" autocapitalize="words">
       <button class="g-btn" id="gateBtn">Enable</button>
@@ -532,8 +560,9 @@
       </div>
       <div class="set-sec">
         <div class="h">Sheet</div>
-        <div class="toggle-row"><div class="tl">Map<small>Page 1 · capture map</small></div><button class="tgl on" id="tgMap" data-k="map"></button></div>
-        <div class="toggle-row"><div class="tl">Photos<small>Contact grid of captures</small></div><button class="tgl" id="tgPhotos" data-k="photos"></button></div>
+        <div class="toggle-row"><div class="tl">Map<small>Sheet 1 · walk map with the capture ledger</small></div><button class="tgl on" id="tgMap" data-k="map"></button></div>
+        <div class="toggle-row"><div class="tl">Photos<small>Frames as shot, with captions</small></div><button class="tgl" id="tgPhotos" data-k="photos"></button></div>
+        <div class="toggle-row"><div class="tl">Plates<small>Two frames per sheet with a locator</small></div><button class="tgl" id="tgPlates" data-k="plates"></button></div>
         <div class="seg" id="pageSeg">
           <button data-page="11x17">11×17</button>
           <button data-page="letter">Letter</button>
@@ -593,8 +622,6 @@
 const $ = id => document.getElementById(id);
 const video = $('video');
 
-const LOOK_WORD = { N:'NORTH', NE:'NORTH EAST', E:'EAST', SE:'SOUTH EAST',
-  S:'SOUTH', SW:'SOUTH WEST', W:'WEST', NW:'NORTH WEST' };
 const CARDS = ['N','NE','E','SE','S','SW','W','NW'];
 const card = d => CARDS[Math.round(((d % 360) / 45)) % 8];
 
@@ -605,13 +632,13 @@ let stream = null, facingMode = 'environment';
 // ── capture store — one state object (fieldcam:state) in localStorage ──
 const STATE_KEY = 'fieldcam:state';   // { v, shots, nextSeq, settings }
 const LEGACY_THUMBS_KEY = 'fieldcam:thumbs'; // pre-Batch-2 localStorage thumbs (migrated to IDB on load)
-const SCHEMA_V = 3;   // v2 adds shots[].note (string); v3 adds shots[].headingAccuracy (deg | null)
+const SCHEMA_V = 4;   // v2 adds shots[].note (string); v3 adds shots[].headingAccuracy (deg | null); v4 adds the 'room' ground and makes it the default
 
 let shots = [], trash = [], nextSeq = 1;
 let selectedSeq = null;   // which pin is selected on the map (screen only, never printed)
 let loaded = false;
 // settings live in state.settings but are mirrored to these vars the app already uses
-let currentStyle = 'cyclosm', theme = '', printOpts = { map: true, photos: true };
+let currentStyle = 'cyclosm', theme = '', printOpts = { map: true, photos: true, plates: false };
 let zoomOffset = 0;   // user zoom nudge on top of the auto-fit (-2..+2)
 // Printed sheet. Landscape; the map fills the page under the header.
 const PAGES = { '11x17': { w: 17, h: 11, name: '11×17' }, letter: { w: 11, h: 8.5, name: 'Letter' } };
@@ -762,6 +789,7 @@ function normalize(raw) {
   }
 
   // --- fill every default; migrate every record ---
+  const fromV = Number.isFinite(s.v) ? s.v : 0;
   s.v = SCHEMA_V;
   s.shots = Array.isArray(s.shots) ? s.shots.map(normShot).filter(Boolean) : [];
   s.trash = Array.isArray(s.trash) ? s.trash.map(normShot).filter(Boolean) : [];
@@ -774,10 +802,12 @@ function normalize(raw) {
   const set = (s.settings && typeof s.settings === 'object') ? s.settings : {};
   s.settings = {
     mapStyle: (typeof set.mapStyle === 'string' && STYLES[set.mapStyle]) ? set.mapStyle : 'cyclosm',
-    theme: (set.theme === 'blueprint' || set.theme === 'bone') ? set.theme : '',
+    // v4: the room is the default ground. A pre-v4 state on '' never chose Mono — it was the only ground — so it moves once.
+    theme: (set.theme === 'blueprint' || set.theme === 'bone') ? set.theme : (set.theme === '' && fromV >= 4) ? '' : 'room',
     printOpts: {
       map:    set.printOpts ? set.printOpts.map    !== false : true,
-      photos: set.printOpts ? set.printOpts.photos !== false : true
+      photos: set.printOpts ? set.printOpts.photos !== false : true,
+      plates: set.printOpts ? set.printOpts.plates === true : false   // v4: two frames per sheet with a locator
     },
     zoomOffset: Math.max(-2, Math.min(2, Number.isFinite(set.zoomOffset) ? Math.round(set.zoomOffset) : 0)),
     projectName: (typeof set.projectName === 'string' ? set.projectName : '').slice(0, 60),
@@ -1266,6 +1296,7 @@ document.addEventListener('visibilitychange', () => {
 // ── init (permission gate) ──
 async function init(orientPromise) {
   $('gate').style.display = 'none';
+  document.body.classList.remove('gated');
   $('statusText').textContent = 'recording';
   const compassReady = startCompass(orientPromise);
   await startCamera();
@@ -1489,8 +1520,7 @@ function stampLedger(ctx, W, H, shot) {
   const vf = Math.round(bh * 0.255);
 
   const hdg = shot.heading != null;
-  // Ordered by what a reader needs first — the tail is what drops on a narrow
-  // frame, so LOOKING (a restatement of BEARING) goes last.
+  // Ordered by what a reader needs first — the tail is what drops on a narrow frame.
   const fields = [['FRAME', String(shot.seq).padStart(3, '0')]];
   if (hdg) fields.push(['BEARING', `${Math.round(shot.heading) % 360}° ${card(shot.heading)}`]);
   if (showAlt && shot.position && shot.position.alt != null)
@@ -1498,7 +1528,6 @@ function stampLedger(ctx, W, H, shot) {
   // local calendar date — UTC would roll an evening Austin visit into tomorrow
   const d = new Date(shot.timestamp), p2 = n => String(n).padStart(2, '0');
   fields.push(['DATE', `${p2(d.getFullYear() % 100)}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`]);
-  if (hdg) fields.push(['LOOKING', LOOK_WORD[card(shot.heading)]]);
 
   // Project and position sit INSIDE the bar — above it is bare photo, where pale
   // ground makes them unreadable. Position rides on the photo itself, so a JPEG
@@ -1522,7 +1551,7 @@ function stampLedger(ctx, W, H, shot) {
   ctx.font = `400 ${lf}px "Space Mono", monospace`;
   const sideW = (!strip && (site || coord))
     ? Math.max(ctx.measureText(site).width, ctx.measureText(coord).width) + W * 0.022 : 0;
-  const limit = W - pad - (hdg ? bh * 1.1 : 0) - sideW;
+  const limit = W - pad - (hdg ? bh * 1.2 : 0) - sideW;
   let x = pad;
   for (const [i, [k, v]] of fields.entries()) {
     ctx.font = `400 ${lf}px "Space Mono", monospace`;
@@ -1555,14 +1584,14 @@ function stampLedger(ctx, W, H, shot) {
     if (coord) { ctx.globalAlpha = 0.9; ctx.textAlign = 'left'; ctx.fillText(coord, pad, y); }
     if (site) { ctx.globalAlpha = 0.55; ctx.textAlign = 'right'; ctx.fillText(site, W - pad, y); }
   } else if (site || coord) {
-    const rx = W - pad - (hdg ? bh * 1.1 : 0);
+    const rx = W - pad - (hdg ? bh * 1.2 : 0);
     ctx.textAlign = 'right';
     if (site) { ctx.globalAlpha = 0.55; ctx.fillText(site, rx, top + bh * 0.36); }
     if (coord) { ctx.globalAlpha = 0.9; ctx.fillText(coord, rx, top + bh * 0.76); }
   }
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
 
-  if (hdg) burnDial(ctx, W - pad - bh * 0.42, top + bh / 2, bh * 0.38, shot.heading, shot.position);
+  if (hdg) burnDial(ctx, W - pad - bh * 0.46, top + bh / 2, bh * 0.42, shot.heading, shot.position);
 }
 
 
@@ -1578,7 +1607,6 @@ function stampFacts(shot) {
   return {
     frame: String(shot.seq).padStart(3, '0'),
     brg: hdg ? `${Math.round(shot.heading) % 360}° ${card(shot.heading)}` : '',
-    look: hdg ? LOOK_WORD[card(shot.heading)] : '',
     pos: pos ? `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}` + (shot.accuracy != null ? ` ±${ft(shot.accuracy)} FT` : '') : '',
     elev: showAlt && pos && pos.alt != null ? `ELEV ${ft(pos.alt)} FT` : '',
     date: `${p2(d.getDate())} ${MON3[d.getMonth()]} ${d.getFullYear()}`,
@@ -1655,11 +1683,11 @@ async function capturePhoto(shot, src) {
 
   // ── store a hard-downscaled thumbnail for printing (IndexedDB, fail-soft) ──
   try {
-    const long = 160, scale = long / Math.max(W, H);
+    const long = 640, scale = long / Math.max(W, H);   // enough for a 2.6" cell at 300 dpi; a plate reads soft
     const tc = document.createElement('canvas');
     tc.width = Math.round(W * scale); tc.height = Math.round(H * scale);
     tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
-    const thumb = tc.toDataURL('image/jpeg', 0.5);
+    const thumb = tc.toDataURL('image/jpeg', 0.62);
     putThumb(shot.seq, thumb).then(ok => {
       // A lost thumbnail only costs the print contact sheet — but say so, don't
       // let print quietly come up short later.
@@ -1741,6 +1769,7 @@ $('zoomOut').addEventListener('click', () => mapFrame ? stepScale(1) : nudgeZoom
 // SETTINGS overlay — Theme / Data / Danger
 // ============================================================
 const THEMES = [
+  { key: 'room',      name: 'Room',      sub: 'Field orange', bg: '#ef7636', ac: '#16120f' },
   { key: '',          name: 'Mono',      sub: 'Neutral ink',  bg: '#0d0d0c', ac: '#f7f7f7' },
   { key: 'blueprint', name: 'Blueprint', sub: 'Near black',   bg: '#14171b', ac: '#8a93a0' },
   { key: 'bone',      name: 'Slate',     sub: 'Light grey',   bg: '#e6e8ea', ac: '#35648d' }
@@ -2441,7 +2470,7 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
   if (dark) { ctx.fillStyle = 'rgba(12,12,13,0.42)'; ctx.fillRect(0, 0, W, H); }
   const project = (lat, lng) => projectAtZoom(lat, lng, cLat, cLng, zoom, 0, 0, W, H);
 
-  drawScaleBar(ctx, W, H, cLat, zoom, dark);
+  if (dark) drawScaleBar(ctx, W, H, cLat, zoom, dark);   // paper gets its instrument corner from the sheet
   // where you stand now — screen only, so you can frame the map before shooting
   if (dark && currentPosition) {
     const [hx, hy] = project(currentPosition.lat, currentPosition.lng);
@@ -2453,8 +2482,8 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
   const inkLine = dark ? 'rgba(236,233,225,0.4)' : 'rgba(0,0,0,0.55)';
   const pinFill = dark ? '#ece9e1' : '#ffffff';
   const pinEdge = dark ? '#0c0c0d' : '#000000';
-  const coneCol = dark ? '#ebe9e5' : '#000000';
-  const coneFill = dark ? 'rgba(235,233,229,0.28)' : 'rgba(0,0,0,0.18)';
+  const coneCol = '#ebe9e5';
+  const coneFill = 'rgba(235,233,229,0.28)';
 
   if (located.length > 1) {
     ctx.strokeStyle = inkLine; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
@@ -2464,13 +2493,13 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
   }
   located.forEach((shot) => {
     const [x, y] = project(shot.position.lat, shot.position.lng);
-    if (shot.heading != null) {
+    if (shot.heading != null && dark) {
       const rad = (shot.heading - 90) * Math.PI / 180, spread = 0.35, len = 52;
       ctx.fillStyle = coneFill;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, len, rad - spread, rad + spread); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = coneCol; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(rad) * len, y + Math.sin(rad) * len); ctx.stroke();
-    }
+    } else if (shot.heading != null) drawWedge(ctx, x, y, shot.heading, 96, 2);   // paper: a line, not a tone
     // Selected pin is unmistakable: halo, larger inverted disc, heavier number.
     // Selection is a screen affordance only — `dark` is false when printing.
     const isSel = dark && selectedSeq === shot.seq;
@@ -2535,18 +2564,29 @@ document.querySelectorAll('.style-seg').forEach(btn => btn.addEventListener('cli
 function syncToggles() {
   $('tgMap').classList.toggle('on', printOpts.map);
   $('tgPhotos').classList.toggle('on', printOpts.photos);
+  $('tgPlates').classList.toggle('on', printOpts.plates);
 }
-['tgMap','tgPhotos'].forEach(id => $(id).addEventListener('click', () => {
+['tgMap','tgPhotos','tgPlates'].forEach(id => $(id).addEventListener('click', () => {
   const k = $(id).dataset.k; printOpts[k] = !printOpts[k];
   save();
   syncToggles();
 }));
 
 // Page size drives the sheet's pixel size and the map's shape on it.
-const MARGIN_IN = 10 / 25.4, HEAD_IN = 1.05;   // header + attribution line, with room for one wrap
-function sheetMap() {
-  const pg = PAGES[pageSize], wi = pg.w - 2 * MARGIN_IN, hi = pg.h - 2 * MARGIN_IN - HEAD_IN;
-  return { MW: 2000, MH: Math.round(2000 * hi / wi), wi };
+// ── Sheet geometry, in inches. One set of numbers serves the screen's frame
+// preview, the scale readout and the printed page, so the scale is true.
+const MARGIN_IN = 10 / 25.4;            // 10 mm
+const HEAD_IN = 0.80;                   // site title + rule
+const TB_IN = 0.64;                     // title block + colophon under the body
+const LEDGER_IN = 2.2, LEDGER_GAP_IN = 0.26;   // capture ledger beside the map
+const TB_H_IN = 0.44;                   // title block height
+function sheetBody() {                  // the body: under the head, above the title block
+  const pg = PAGES[pageSize];
+  return { x: MARGIN_IN, y: MARGIN_IN + HEAD_IN, w: pg.w - 2 * MARGIN_IN, h: pg.h - 2 * MARGIN_IN - HEAD_IN - TB_IN };
+}
+function sheetMap() {                   // the map's box on the sheet — the shape the scale is true to
+  const b = sheetBody(), wi = b.w - LEDGER_IN - LEDGER_GAP_IN, hi = b.h;
+  return { MW: 2000, MH: Math.round(2000 * hi / wi), wi, hi };
 }
 function syncPageUI() {
   const pg = PAGES[pageSize];
@@ -2560,9 +2600,10 @@ document.querySelectorAll('#pageSeg button').forEach(b => b.addEventListener('cl
 // ============================================================
 // SITE SHEET — drawn on canvas and saved as JPEG at the page size.
 // One renderer serves the preview and the file, so what you see is what saves.
+// An architect's sheet: the site leads, a title block closes, the map keeps
+// its scale, the frames keep their labels.
 // ============================================================
 const SHEET_MAX_PX = 16777216;   // iOS Safari's largest canvas (4096 × 4096)
-const SHEET_TOP_IN = 0.72;       // header block above the map or photo grid
 // 300 dpi where the canvas allows it; 11×17 lands at 299, just under the limit
 function sheetDpi(want = 300) {
   const pg = PAGES[pageSize]; let d = want;
@@ -2570,101 +2611,312 @@ function sheetDpi(want = 300) {
   return d;
 }
 const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+const SHEET_FONTS = ['600 13px "IBM Plex Sans Condensed"', '300 13px "IBM Plex Sans Condensed"', '400 10px "Space Mono"', '700 10px "Space Mono"'];
+const LOC_PX = 600, LOC_ZOOM = 20;   // plate locator: a square of the walk map around one capture
 
 // Gather what goes on the sheet once; pages are then drawn at any dpi.
 async function sheetPlan(onStep) {
-  await Promise.all(['800 13px Archivo', '400 10px "Space Mono"', '700 10px "Space Mono"']
-    .map(f => document.fonts.load(f).catch(() => {})));
+  await Promise.all(SHEET_FONTS.map(f => document.fonts.load(f).catch(() => {})));
   const located = shots.filter(s => s.position);
-  const plan = { located, map: null, scale: null, cells: [], missing: 0, date: new Date().toLocaleString() };
+  const plan = { located, map: null, view: null, scale: null, cells: [], locs: {}, missing: 0, date: new Date() };
   if (printOpts.map && (located.length || mapFrame)) {
     // the map keeps the page's printable shape, so its scale holds on paper
     const { MW, MH } = sheetMap();
     const off = document.createElement('canvas'); off.width = MW; off.height = MH;
     await renderMapInto(off.getContext('2d'), MW, MH, false);
-    plan.map = off; plan.scale = printScale();
-    if (onStep) await onStep(0.5, 'Map');
+    plan.map = off; plan.view = drawMap._view; plan.scale = printScale();
+    if (onStep) await onStep(0.4, 'Map');
   }
-  if (printOpts.photos) {
+  if (printOpts.photos || printOpts.plates) {
     const tmap = await getAllThumbs();
     const withThumb = shots.filter(s => tmap[s.seq]);
     plan.missing = shots.length - withThumb.length;
     plan.cells = await Promise.all(withThumb.map(s => loadImg(tmap[s.seq]).then(img => ({ s, img }), () => ({ s, img: null }))));
-    if (onStep) await onStep(0.8, 'Photos');
+    if (onStep) await onStep(0.6, 'Photos');
   }
-  // pages: the map, then the contact grid in as many pages as it takes
+  if (printOpts.plates) {
+    for (const { s } of plan.cells) if (s.position) plan.locs[s.seq] = await renderLocator(s);
+    if (onStep) await onStep(0.8, 'Plates');
+  }
+  // pages: the map, the frames in as many pages as it takes, then plates two to a sheet
   const pages = [];
   if (printOpts.map) pages.push({ kind: 'map' });
   if (printOpts.photos) {
-    const per = sheetGrid(1).cols * sheetGrid(1).rows;
-    if (!plan.cells.length) pages.push({ kind: 'photos', cells: [] });
-    for (let i = 0; i < plan.cells.length; i += per) pages.push({ kind: 'photos', cells: plan.cells.slice(i, i + per), from: i + 1 });
+    const g = sheetGrid(1), per = g.cols * g.rows;
+    if (!plan.cells.length) pages.push({ kind: 'photos', cells: [], from: 0 });
+    for (let i = 0; i < plan.cells.length; i += per) pages.push({ kind: 'photos', cells: plan.cells.slice(i, i + per), from: i });
+  }
+  if (printOpts.plates) {
+    const pl = plan.cells.filter(c => c.img);
+    for (let i = 0; i < pl.length; i += 2) pages.push({ kind: 'plates', cells: pl.slice(i, i + 2) });
   }
   plan.pages = pages;
   return plan;
 }
-// contact grid in pixels at a dpi: 5 across, as many rows as fit under the header
+// A square of the walk map around one capture, north up, its own wedge bold
+// and the rest of the walk faint — the plate's locator.
+async function renderLocator(shot) {
+  const S = LOC_PX, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const ctx = cv.getContext('2d'), { lat, lng } = shot.position;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
+  await renderTilesTo(ctx, 0, 0, S, S, lat, lng, LOC_ZOOM);
+  const project = (la, ln) => projectAtZoom(la, ln, lat, lng, LOC_ZOOM, 0, 0, S, S);
+  const located = shots.filter(s => s.position);
+  if (located.length > 1) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    located.forEach((s, i) => { const [x, y] = project(s.position.lat, s.position.lng); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  located.forEach(s => {
+    if (s.seq === shot.seq) return;
+    const [x, y] = project(s.position.lat, s.position.lng);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+  const cx = S / 2, cy = S / 2;
+  if (shot.heading != null) drawWedge(ctx, cx, cy, shot.heading, 150, 2.2);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+  // north, top right
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(S - 30, 58); ctx.lineTo(S - 30, 24); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(S - 30, 14); ctx.lineTo(S - 37, 30); ctx.lineTo(S - 23, 30); ctx.closePath(); ctx.fill();
+  ctx.font = '700 22px "Space Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('N', S - 30, 82);
+  return cv;
+}
+// The view wedge on paper: a hairline sector and a longer ray — direction as a
+// line, not a tone, so it survives the printer.
+function drawWedge(ctx, x, y, heading, len, lw) {
+  const rad = (heading - 90) * Math.PI / 180, spread = 0.32;
+  ctx.strokeStyle = '#000'; ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.lineWidth = lw * 0.5;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, len * 0.55, rad - spread, rad + spread); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(rad) * len, y + Math.sin(rad) * len); ctx.stroke();
+}
+// contact grid in pixels at a dpi: 6 across on 11×17, 5 on Letter; cells hold a
+// 3:4 frame uncropped plus two caption lines
 function sheetGrid(dpi) {
-  const pg = PAGES[pageSize], pt = dpi / 72, m = MARGIN_IN * dpi, cols = 5, gap = 6 * pt;
-  const cw = (pg.w * dpi - 2 * m - gap * (cols - 1)) / cols, ih = cw * 3 / 4, ch = ih + 7.5 * pt * 1.45 + 6 * pt;
-  const avail = pg.h * dpi - 2 * m - HEAD_IN * dpi;
-  return { cols, gap, cw, ih, ch, rows: Math.max(1, Math.floor((avail + gap) / (ch + gap))) };
+  const b = sheetBody(), cols = pageSize === '11x17' ? 6 : 5, gap = 0.16 * dpi;
+  const cw = (b.w * dpi - gap * (cols - 1)) / cols, ih = cw * 4 / 3, cap = 0.34 * dpi, ch = ih + cap;
+  return { cols, gap, cw, ih, cap, ch, rows: Math.max(1, Math.floor((b.h * dpi + gap) / (ch + gap))) };
 }
 function sheetFont(ctx, size, { weight = 400, display = false, track = 0 } = {}) {
-  ctx.font = display ? `800 ${size}px Archivo, system-ui, sans-serif` : `${weight} ${size}px "Space Mono", ui-monospace, monospace`;
-  if ('fontStretch' in ctx) ctx.fontStretch = display ? 'expanded' : 'normal';
+  ctx.font = display ? `${weight === 400 ? 600 : weight} ${size}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`
+                     : `${weight} ${size}px "Space Mono", ui-monospace, monospace`;
+  if ('fontStretch' in ctx) ctx.fontStretch = 'normal';
   if ('letterSpacing' in ctx) ctx.letterSpacing = `${track * size}px`;
+}
+const sheetDate = d => { const p2 = n => String(n).padStart(2, '0'); return `${p2(d.getFullYear() % 100)}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`; };
+const sheetTime = d => { const p2 = n => String(n).padStart(2, '0'); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const seq3 = s => String(s.seq).padStart(3, '0');
+const brgText = s => s.heading != null ? `${Math.round(s.heading) % 360}° ${card(s.heading)}` : '—';
+const elevText = s => (s.position && s.position.alt != null) ? `${ft(s.position.alt)} FT` : '—';
+// a frame drawn whole inside a box, letterboxed if it is the other way round
+function drawContain(ctx, img, x, y, w, h) {
+  const k = Math.min(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+// registration mark: circle and crosshair in the icon hand
+function regMark(ctx, x, y, r, lw) {
+  ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke();
+  ctx.restore();
 }
 function drawSheetPage(plan, page, n, dpi) {
   const pg = PAGES[pageSize], W = Math.round(pg.w * dpi), H = Math.round(pg.h * dpi);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d'), pt = dpi / 72, m = MARGIN_IN * dpi, cw = W - 2 * m;
+  const ctx = cv.getContext('2d'), pt = dpi / 72, m = MARGIN_IN * dpi, inch = dpi;
+  const b = sheetBody(), bx = b.x * inch, by = b.y * inch, bw = b.w * inch, bh = b.h * inch;
+  const hair = 0.5 * pt, total = plan.pages.length, w = walkStats();
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic';
-  // header: wordmark, project, rule, record line
-  sheetFont(ctx, 13 * pt, { display: true, track: -0.01 }); ctx.fillText('FIELD CAMERA.', m, m + 12 * pt);
-  sheetFont(ctx, 6.5 * pt, { track: 0.24 });
-  ctx.fillText(labelClip(ctx, (projectName || 'Position + bearing · capture record').toUpperCase(), cw), m, m + 23 * pt);
-  ctx.fillRect(m, m + 28 * pt, cw, 1.2 * pt);
-  const w = walkStats(), total = plan.pages.length;
-  const rec = [`${shots.length} capture${shots.length === 1 ? '' : 's'}`, `${plan.located.length} located`,
-    plan.located.length > 1 ? `${w.dist} walked` : '', plan.located.length > 1 ? w.dur : '', plan.date,
-    total > 1 ? `Page ${n} of ${total}` : ''].filter(Boolean).join('  ·  ');
-  sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText(labelClip(ctx, rec.toUpperCase(), cw), m, m + 40 * pt);
-  const top = m + SHEET_TOP_IN * dpi, foot = H - m - 3 * pt;
-  if (page.kind === 'map') {
-    if (plan.map) {
-      const mh = H - 2 * m - HEAD_IN * dpi;
-      ctx.drawImage(plan.map, m, top, cw, mh);
-      ctx.lineWidth = 0.5 * pt; ctx.strokeRect(m, top, cw, mh);
-      const sc = plan.scale;
-      const note = STYLES[currentStyle].attrFull + (sc ? `  ·  Scale 1" ${sc.exact ? '=' : '≈'} ${sc.ft}' on ${pg.name}` : '');
-      sheetFont(ctx, 6.5 * pt); ctx.fillText(labelClip(ctx, note, cw), m, top + mh + 12 * pt);
-    } else { sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText('NO LOCATED CAPTURES TO MAP.', m, top + 10 * pt); }
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  [[m / 2, m / 2], [W - m / 2, m / 2], [m / 2, H - m / 2], [W - m / 2, H - m / 2]].forEach(([x, y]) => regMark(ctx, x, y, 5 * pt, 0.5 * pt));
+
+  // ── head: the site leads; the sheet's own line sits at the right ──
+  const stats = [`${shots.length} CAPTURE${shots.length === 1 ? '' : 'S'}`, `${plan.located.length} LOCATED`,
+    plan.located.length > 1 ? `${w.dist} WALKED` : '', plan.located.length > 1 ? w.dur : ''].filter(Boolean).join(' · ');
+  let line1, line2;
+  if (page.kind === 'map') { line1 = `SITE WALK · ${sheetDate(plan.date)}`; line2 = stats; }
+  else if (page.kind === 'photos') {
+    const a = page.cells[0], z = page.cells[page.cells.length - 1];
+    line1 = a ? `CAPTURES ${seq3(a.s)} – ${seq3(z.s)}` : 'CAPTURES'; line2 = `${page.cells.length} FRAME${page.cells.length === 1 ? '' : 'S'} · AS SHOT, UNCROPPED`;
   } else {
-    const g = sheetGrid(dpi);
-    page.cells.forEach(({ s, img }, i) => {
-      const x = m + (i % g.cols) * (g.cw + g.gap), y = top + Math.floor(i / g.cols) * (g.ch + g.gap);
-      if (img) {   // cover-crop to 4:3
-        const r = img.width / img.height, sw = r > 4 / 3 ? img.height * 4 / 3 : img.width, sh = r > 4 / 3 ? img.height : img.width * 3 / 4;
-        ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, g.cw, g.ih);
-      }
-      ctx.lineWidth = 0.5 * pt; ctx.strokeRect(x, y, g.cw, g.ch); ctx.fillRect(x, y + g.ih, g.cw, 0.5 * pt);
-      const hdg = s.heading != null ? `${Math.round(s.heading)}° ${card(s.heading)}` : '—';
-      sheetFont(ctx, 7.5 * pt, { weight: 700 });
-      const lead = `${String(s.seq).padStart(3, '0')}  ${hdg}`, cy = y + g.ch - 4.5 * pt;
-      ctx.fillText(lead, x + 4 * pt, cy);
-      if (s.note) {
-        const lx = x + 4 * pt + ctx.measureText(lead + '  ').width;
-        sheetFont(ctx, 7.5 * pt); ctx.fillText(labelClip(ctx, s.note, x + g.cw - 4 * pt - lx), lx, cy);
-      }
-    });
-    sheetFont(ctx, 6.5 * pt);
-    const note = !page.cells.length ? 'No stored photo thumbnails.'
-      : plan.missing > 0 ? `${plan.missing} capture${plan.missing === 1 ? '' : 's'} without a stored thumbnail (photo is on your device).` : '';
-    if (note) ctx.fillText(note, m, page.cells.length ? foot : top + 10 * pt);
+    const a = page.cells[0], z = page.cells[page.cells.length - 1];
+    line1 = `PLATE${page.cells.length > 1 ? 'S' : ''} ${seq3(a.s)}${z !== a ? ' – ' + seq3(z.s) : ''}`; line2 = 'LOCATOR FROM THE WALK MAP · NORTH UP';
   }
+  sheetFont(ctx, 6.5 * pt, { track: 0.14 }); ctx.textAlign = 'right';
+  ctx.fillStyle = '#333'; ctx.fillText(line1, W - m, m + 10 * pt); ctx.fillText(line2, W - m, m + 21 * pt);
+  const rightW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) + 24 * pt;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#000';
+  sheetFont(ctx, 26 * pt, { display: true, track: -0.01 });
+  ctx.fillText(labelClip(ctx, (projectName || 'Field Camera').toUpperCase(), bw - rightW), m, m + 23 * pt);
+  ctx.fillRect(m, by - 0.17 * inch, bw, 1.2 * pt);
+
+  // ── body ──
+  if (page.kind === 'map') drawMapBody(ctx, plan, bx, by, bw, bh, dpi);
+  else if (page.kind === 'photos') drawPhotoBody(ctx, plan, page, bx, by, bw, bh, dpi);
+  else drawPlateBody(ctx, plan, page, bx, by, bw, bh, dpi);
+
+  // ── title block, bottom right; colophon, bottom left ──
+  const tbh = TB_H_IN * inch, tby = H - m - tbh;
+  const sc = plan.scale;
+  const cells = [
+    ['PROJECT', projectName || '—'],
+    ['DATE', sheetDate(plan.date)],
+    ['CAPTURES', `${shots.length} / ${plan.located.length} LOCATED`],
+    ['SCALE', page.kind === 'map' && sc ? `1" ${sc.exact ? '=' : '≈'} ${sc.ft}'` : page.kind === 'plates' ? `1" ≈ ${Math.round(mPerPxAt(page.cells[0].s.position ? page.cells[0].s.position.lat : 0, LOC_ZOOM) * LOC_PX / 2 / 0.3048)}'` : '—'],
+    ['NORTH', page.kind === 'photos' ? (printOpts.map ? 'SEE SHEET 1' : '—') : 'TRUE · UP'],
+    ['SHEET', `${n} OF ${total}`]
+  ];
+  sheetFont(ctx, 8 * pt, { weight: 700 });
+  const widths = cells.map(([k, v]) => Math.max(1.05 * inch, ctx.measureText(v).width + 0.28 * inch));
+  const tbx = W - m - widths.reduce((a, c) => a + c, 0);
+  let x = tbx;
+  ctx.lineWidth = hair; ctx.strokeRect(tbx, tby, W - m - tbx, tbh);
+  cells.forEach(([k, v], i) => {
+    if (i) { ctx.beginPath(); ctx.moveTo(x, tby); ctx.lineTo(x, tby + tbh); ctx.stroke(); }
+    sheetFont(ctx, 5 * pt, { track: 0.2 }); ctx.fillStyle = '#333'; ctx.fillText(k, x + 0.12 * inch, tby + 0.14 * inch);
+    sheetFont(ctx, 8 * pt, { weight: 700 }); ctx.fillStyle = '#000'; ctx.fillText(v, x + 0.12 * inch, tby + 0.33 * inch);
+    x += widths[i];
+  });
+  const colo = page.kind === 'map' ? STYLES[currentStyle].attrFull.toUpperCase()
+    : page.kind === 'photos' ? (plan.missing > 0 ? `${plan.missing} CAPTURE${plan.missing === 1 ? '' : 'S'} WITHOUT A STORED THUMBNAIL — PHOTO IS ON YOUR DEVICE` : 'LABELS AS BURNED INTO EACH FRAME · BEARINGS TRUE NORTH')
+    : STYLES[currentStyle].attrFull.toUpperCase();
+  sheetFont(ctx, 5.5 * pt, { track: 0.12 }); ctx.fillStyle = '#333';
+  ctx.fillText('FIELD CAMERA · BACKFIELD.IO', m, tby + tbh / 2 - 2 * pt);
+  ctx.fillText(labelClip(ctx, colo, tbx - m - 0.3 * inch), m, tby + tbh / 2 + 7 * pt);
+  ctx.fillStyle = '#000';
   return cv;
+}
+// map at the sheet's scale, instrument corner inside it, capture ledger beside it
+function drawMapBody(ctx, plan, bx, by, bw, bh, dpi) {
+  const pt = dpi / 72, inch = dpi, hair = 0.5 * pt;
+  const mw = bw - (LEDGER_IN + LEDGER_GAP_IN) * inch, mh = bh;
+  if (plan.map) {
+    ctx.drawImage(plan.map, bx, by, mw, mh);
+    ctx.lineWidth = hair; ctx.strokeRect(bx, by, mw, mh);
+    // instrument corner: north + scale bar, on a quiet backing so tiles never swallow it
+    const v = plan.view, { MW } = sheetMap();
+    const ftPerPx = mPerPxAt(v.cLat, v.zoom) * 3.28084 * MW / mw;
+    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5280, 10560];
+    let bar = nice[0]; for (const f of nice) if (f / ftPerPx <= 1.7 * inch) bar = f;
+    const barPx = bar / ftPerPx, ix = bx + 0.2 * inch, iy = by + mh - 0.2 * inch;
+    const pw = 0.62 * inch + barPx + 0.3 * inch, ph = 0.78 * inch;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(ix - 0.12 * inch, iy - ph + 0.1 * inch, pw, ph);
+    // north
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1 * pt; ctx.fillStyle = '#000';
+    const nx = ix + 0.14 * inch, ny0 = iy - 0.04 * inch, ny1 = iy - 0.46 * inch;
+    ctx.beginPath(); ctx.moveTo(nx, ny0); ctx.lineTo(nx, ny1 + 0.1 * inch); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(nx, ny1); ctx.lineTo(nx - 0.06 * inch, ny1 + 0.16 * inch); ctx.lineTo(nx + 0.06 * inch, ny1 + 0.16 * inch); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(nx, iy - 0.13 * inch, 0.045 * inch, 0, Math.PI * 2); ctx.lineWidth = 0.8 * pt; ctx.stroke();
+    sheetFont(ctx, 7 * pt, { weight: 700 }); ctx.textAlign = 'center'; ctx.fillText('N', nx, ny1 - 0.05 * inch);
+    // scale bar: 0 · half · full
+    const sx = ix + 0.5 * inch, sy = iy - 0.2 * inch;
+    ctx.lineWidth = 0.8 * pt; ctx.beginPath();
+    ctx.moveTo(sx, sy - 4 * pt); ctx.lineTo(sx, sy); ctx.lineTo(sx + barPx, sy); ctx.lineTo(sx + barPx, sy - 4 * pt);
+    ctx.moveTo(sx + barPx / 2, sy); ctx.lineTo(sx + barPx / 2, sy - 3 * pt); ctx.stroke();
+    sheetFont(ctx, 6 * pt, { track: 0.08 });
+    ctx.fillText('0', sx, sy - 7 * pt); ctx.fillText(bar >= 5280 ? `${bar / 5280 / 2}` : `${bar / 2}`, sx + barPx / 2, sy - 7 * pt);
+    ctx.fillText(bar >= 5280 ? `${bar / 5280} MI` : `${bar} FT`, sx + barPx, sy - 7 * pt);
+    ctx.textAlign = 'left'; sheetFont(ctx, 5.5 * pt, { track: 0.14 }); ctx.fillStyle = '#333';
+    const sc = plan.scale;
+    ctx.fillText((sc ? `1" ${sc.exact ? '=' : '≈'} ${sc.ft}'  ·  ` : '') + 'NORTH UP', sx, sy + 9 * pt);
+    ctx.fillStyle = '#000';
+  } else {
+    ctx.lineWidth = hair; ctx.strokeStyle = '#bbb'; ctx.strokeRect(bx, by, mw, mh); ctx.strokeStyle = '#000';
+    sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText('NO LOCATED CAPTURES TO MAP.', bx + 0.2 * inch, by + 0.3 * inch);
+  }
+  // ledger
+  const lx = bx + mw + LEDGER_GAP_IN * inch, lw = LEDGER_IN * inch, rowH = 0.2 * inch;
+  const cols = [0, 0.46 * inch, lw - 0.62 * inch, lw];   // seq, bearing, elev(right), time(right)
+  let y = by;
+  sheetFont(ctx, 5 * pt, { track: 0.18 }); ctx.fillStyle = '#333';
+  ctx.textAlign = 'left'; ctx.fillText('SEQ', lx, y + 8 * pt); ctx.fillText('BEARING', lx + cols[1], y + 8 * pt);
+  ctx.textAlign = 'right'; ctx.fillText('ELEV', lx + cols[2], y + 8 * pt); ctx.fillText('TIME', lx + cols[3], y + 8 * pt);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#000';
+  y += 12 * pt; ctx.fillRect(lx, y, lw, 0.75 * pt);
+  const rows = [...shots].sort((a, c) => a.seq - c.seq);
+  const cap = Math.floor((by + bh - y - 14 * pt) / rowH);
+  let used = 0, i = 0;
+  for (; i < rows.length; i++) {
+    const s = rows[i], need = 1 + (s.note ? 1 : 0);
+    if (used + need > cap) break;
+    sheetFont(ctx, 7 * pt); ctx.fillStyle = '#000';
+    ctx.textAlign = 'left'; ctx.fillText(seq3(s), lx, y + rowH * 0.68); ctx.fillText(brgText(s), lx + cols[1], y + rowH * 0.68);
+    ctx.textAlign = 'right'; ctx.fillText(elevText(s), lx + cols[2], y + rowH * 0.68); ctx.fillText(sheetTime(new Date(s.timestamp)), lx + cols[3], y + rowH * 0.68);
+    ctx.textAlign = 'left'; y += rowH; used++;
+    ctx.fillStyle = '#bbb'; ctx.fillRect(lx, y, lw, 0.4 * pt); ctx.fillStyle = '#000';
+    if (s.note) {
+      sheetFont(ctx, 6 * pt); ctx.fillStyle = '#333';
+      ctx.fillText(labelClip(ctx, s.note, lw - 0.1 * inch), lx + 0.08 * inch, y + rowH * 0.66); y += rowH; used++;
+      ctx.fillStyle = '#bbb'; ctx.fillRect(lx, y, lw, 0.4 * pt); ctx.fillStyle = '#000';
+    }
+  }
+  sheetFont(ctx, 5 * pt, { track: 0.18 }); ctx.fillStyle = '#333';
+  const tail = !rows.length ? 'NO CAPTURES YET' : i < rows.length ? `+ ${rows.length - i} MORE · SEE THE FRAME CAPTIONS` : 'LEDGER · TRUE NORTH · GPS ELEVATION';
+  ctx.fillText(labelClip(ctx, tail, lw), lx, y + 10 * pt);
+  ctx.fillStyle = '#000';
+}
+// frames at their own shape with the burned label intact, caption beneath
+function drawPhotoBody(ctx, plan, page, bx, by, bw, bh, dpi) {
+  const pt = dpi / 72, inch = dpi, hair = 0.5 * pt, g = sheetGrid(dpi), slots = g.cols * g.rows;
+  for (let i = 0; i < slots; i++) {
+    const x = bx + (i % g.cols) * (g.cw + g.gap), y = by + Math.floor(i / g.cols) * (g.ch + g.gap);
+    const c = page.cells[i];
+    if (!c) {   // an empty slot is drawn, so a short walk doesn't leave a void
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = hair; ctx.strokeRect(x, y, g.cw, g.ih);
+      ctx.fillStyle = '#bbb'; ctx.fillRect(x, y + g.ch, g.cw, hair); ctx.fillStyle = '#000'; ctx.strokeStyle = '#000';
+      continue;
+    }
+    const { s, img } = c;
+    if (img) drawContain(ctx, img, x, y, g.cw, g.ih);
+    ctx.lineWidth = hair; ctx.strokeRect(x, y, g.cw, g.ih);
+    const cy = y + g.ih + 0.15 * inch;
+    sheetFont(ctx, 7.5 * pt, { weight: 700 }); ctx.fillText(seq3(s), x, cy);
+    const lead = ctx.measureText(seq3(s) + '  ').width;
+    sheetFont(ctx, 7 * pt);
+    ctx.fillText(labelClip(ctx, [s.heading != null ? brgText(s) : '', sheetTime(new Date(s.timestamp))].filter(Boolean).join(' · '), g.cw - lead - 0.3 * inch), x + lead, cy);
+    if (s.heading != null) {   // the view wedge, small, at the caption's right
+      const r = 5 * pt, wx = x + g.cw - r - 1 * pt, wy = cy - 2.5 * pt;
+      ctx.lineWidth = 0.6 * pt; ctx.beginPath(); ctx.arc(wx, wy, r, 0, Math.PI * 2); ctx.stroke();
+      const rad = (s.heading - 90) * Math.PI / 180;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.arc(wx, wy, r * 0.9, rad - 0.3, rad + 0.3); ctx.closePath(); ctx.fill();
+    }
+    if (s.note) { sheetFont(ctx, 6 * pt); ctx.fillStyle = '#333'; ctx.fillText(labelClip(ctx, s.note, g.cw), x, cy + 9 * pt); ctx.fillStyle = '#000'; }
+    ctx.fillRect(x, y + g.ch, g.cw, hair);
+  }
+  if (!page.cells.length) { sheetFont(ctx, 7 * pt, { track: 0.16 }); ctx.fillText('NO STORED PHOTO THUMBNAILS.', bx, by + bh - 0.1 * inch); }
+}
+// two frames large, each with its number, a locator square and its facts
+function drawPlateBody(ctx, plan, page, bx, by, bw, bh, dpi) {
+  const pt = dpi / 72, inch = dpi, hair = 0.5 * pt, gap = 0.4 * inch, side = 2.0 * inch, sgap = 0.22 * inch;
+  const pw = (bw - gap) / 2, ph = bh - 0.14 * inch;
+  page.cells.forEach(({ s, img }, i) => {
+    const px = bx + i * (pw + gap);
+    const iw = Math.min(pw - side - sgap, ph * 3 / 4), ih = ph;
+    if (img) drawContain(ctx, img, px, by, iw, ih);
+    ctx.lineWidth = hair; ctx.strokeRect(px, by, iw, ih);
+    const sx = px + iw + sgap;
+    sheetFont(ctx, 44 * pt, { weight: 300, display: true, track: -0.02 }); ctx.fillText(seq3(s), sx - 2 * pt, by + 38 * pt);
+    const ly = by + 0.78 * inch, loc = plan.locs[s.seq];
+    if (loc) ctx.drawImage(loc, sx, ly, side, side); else { ctx.strokeStyle = '#bbb'; ctx.strokeRect(sx, ly, side, side); ctx.strokeStyle = '#000'; }
+    ctx.lineWidth = hair; ctx.strokeRect(sx, ly, side, side);
+    const kv = [['BEARING', brgText(s)], ['ELEV · TIME', `${elevText(s)} · ${sheetTime(new Date(s.timestamp))}`],
+      ['POSITION', s.position ? `${s.position.lat.toFixed(5)}, ${s.position.lng.toFixed(5)}` : '—']];
+    if (s.note) kv.push(['NOTE', s.note]);
+    let y = ly + side + 0.26 * inch;
+    kv.forEach(([k, v]) => {
+      sheetFont(ctx, 5 * pt, { track: 0.2 }); ctx.fillStyle = '#333'; ctx.fillText(k, sx, y);
+      sheetFont(ctx, 7.5 * pt); ctx.fillStyle = '#000'; ctx.fillText(labelClip(ctx, v, side), sx, y + 10 * pt);
+      y += 0.3 * inch;
+    });
+    ctx.fillRect(px, by + ph + 0.1 * inch, pw, hair);
+  });
 }
 // JPEG with its resolution written in, so the file opens at the page size
 function sheetJpeg(cv, dpi) {
@@ -2705,7 +2957,7 @@ async function saveSheet(btn) {
     catch (e) { if (!e || e.name !== 'AbortError') files.forEach(f => deliverFile(f, f.name, 'image/jpeg')); }
     return;
   }
-  if (!printOpts.map && !printOpts.photos) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
+  if (!printOpts.map && !printOpts.photos && !printOpts.plates) { showToast('Nothing selected — enable Map, Photos or Plates', 2600); return; }
   const b = busyBtn(btn); b.set(0, 'Building…');
   try {
     const plan = await sheetPlan(async (p, l) => { b.set(p * 0.6, l + '…'); await new Promise(r => setTimeout(r, 0)); });
@@ -2735,7 +2987,7 @@ $('previewSave').addEventListener('click', e => saveSheet(e.currentTarget));
 
 // ── Preview: the same pages, drawn small enough for the screen ──
 async function openPreview() {
-  if (!printOpts.map && !printOpts.photos) { showToast('Nothing selected — enable Map or Photos', 2600); return; }
+  if (!printOpts.map && !printOpts.photos && !printOpts.plates) { showToast('Nothing selected — enable Map, Photos or Plates', 2600); return; }
   const b = busyBtn($('previewBtn')); b.set(0, 'Building…');
   try {
     const plan = await sheetPlan(async (p, l) => { b.set(p, l + '…'); await new Promise(r => setTimeout(r, 0)); });
@@ -2744,7 +2996,7 @@ async function openPreview() {
     const dpi = Math.max(40, Math.min(150, Math.round(wrap.clientWidth * (window.devicePixelRatio || 1) / pg.w)));
     wrap.innerHTML = '';
     plan.pages.forEach((p, i) => {
-      const n = document.createElement('div'); n.className = 'paper-n'; n.textContent = `Page ${i + 1} · ${pg.name}`;
+      const n = document.createElement('div'); n.className = 'paper-n'; n.textContent = `Sheet ${i + 1} · ${pg.name}`;
       const cv = drawSheetPage(plan, p, i + 1, dpi); cv.className = 'paper';
       wrap.append(n, cv);
     });
