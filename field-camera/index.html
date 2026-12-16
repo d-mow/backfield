@@ -126,8 +126,7 @@
   /* four-up interval picker needs tighter tracking to fit at 393px */
   #everySeg button { font-size: 9px; letter-spacing: 0.08em; padding: 10px 2px; }
   /* five labels: two rows at phone width rather than cramped tracking */
-  #stampSeg { flex-wrap: wrap; }
-  #stampSeg button { flex: 1 1 30%; font-size: 9px; letter-spacing: 0.08em; padding: 10px 2px; }
+  #stampSeg button { font-size: 9px; letter-spacing: 0.08em; padding: 10px 2px; }
   /* label preview: a portrait frame cropped to its lower half, where the label lives */
   .label-prev { position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid var(--line); background: #2a2a27; }
   .label-prev canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
@@ -557,8 +556,6 @@
           <button data-stamp="ledger">Ledger</button>
           <button data-stamp="caption">Caption</button>
           <button data-stamp="siteline">Site Line</button>
-          <button data-stamp="monograph">Monograph</button>
-          <button data-stamp="anchored">Anchored</button>
         </div>
         <div class="set-hint" id="stampHint"></div>
         <div class="toggle-row" style="margin-top:14px"><div class="tl">Map in compass<small>Burns a map snippet into the dial</small></div><button class="tgl on" id="tgAerial" data-k="aerial"></button></div>
@@ -668,7 +665,7 @@ let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, s
 let saveEvery = 10;
 let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
-const STAMP_KEYS = ['ledger', 'caption', 'siteline', 'monograph', 'anchored'];
+const STAMP_KEYS = ['ledger', 'caption', 'siteline'];
 let stampStyle = 'ledger'; // which photo label is burned in — see STAMP_STYLES
 let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
@@ -1679,35 +1676,10 @@ function stampSiteLine(ctx, W, H, shot) {
   floatDial(ctx, W, H, top, pad, u, shot);
 }
 
-function stampMonograph(ctx, W, H, shot) {
-  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
-  const bh = Math.round(u * 124), pad = Math.round(u * 32), top = H - bh;
-  labelBand(ctx, W, top, bh);
-  const head = f.site || f.look || f.frame;
-  labelFont(ctx, 700, u * 40); labelText(ctx, labelClip(ctx, head, W - pad * 2), pad, top + u * 58);
-  const rec = [f.frame, f.brg, f.pos, f.elev, `${f.date} ${f.time}`].filter(Boolean).join('  ·  ');
-  labelFit(ctx, 400, u * 22, u * 16, rec, W - pad * 2);
-  labelText(ctx, labelClip(ctx, rec, W - pad * 2), pad, top + u * 98, 0.75);
-  floatDial(ctx, W, H, top, pad, u, shot);
-}
-
-function stampAnchored(ctx, W, H, shot) {
-  const f = stampFacts(shot), u = Math.min(W, H) / 1000;
-  const bh = Math.round(u * 62), pad = Math.round(u * 30), top = H - bh, R = u * 92;
-  labelBand(ctx, W, top, bh);
-  const dx = W - pad - R * 1.3, max = dx - R * 1.4 - pad;
-  const line = [f.site, f.brg, f.pos, f.elev, f.date, f.frame].filter(Boolean).join('  ');
-  const size = labelFit(ctx, 700, u * 24, u * 14, line, max);
-  labelText(ctx, labelClip(ctx, line, max), pad, top + bh / 2 + size * 0.36);
-  if (shot.heading != null) burnDial(ctx, dx, H - R * 1.3, R, shot.heading, shot.position);
-}
-
 const STAMP_STYLES = [
   { key: 'ledger',    name: 'Ledger',    draw: stampLedger },
   { key: 'caption',   name: 'Caption',   draw: stampCaption },
-  { key: 'siteline',  name: 'Site Line', draw: stampSiteLine },
-  { key: 'monograph', name: 'Monograph', draw: stampMonograph },
-  { key: 'anchored',  name: 'Anchored',  draw: stampAnchored }
+  { key: 'siteline',  name: 'Site Line', draw: stampSiteLine }
 ];
 function drawBurnIn(ctx, W, H, shot) {
   (STAMP_STYLES.find(t => t.key === stampStyle) || STAMP_STYLES[0]).draw(ctx, W, H, shot);
@@ -1901,9 +1873,7 @@ function armEmptyTrash() {
 const LABEL_HINT = {
   ledger: 'Labeled columns with a small map compass in the bar.',
   caption: 'One line of data on a thin band, with a large map compass above it.',
-  siteline: 'One line led by the project name, with a large map compass above it.',
-  monograph: 'Project name set large, the data in a line beneath, large map compass above.',
-  anchored: 'One line of data, with the map compass resting on the end of the band.'
+  siteline: 'One line led by the project name, with a large map compass above it.'
 };
 const SAMPLE_POS = { lat: 30.26690, lng: -97.77290, alt: 152 };
 function renderLabelPreview() {
