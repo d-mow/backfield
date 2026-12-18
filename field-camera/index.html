@@ -530,13 +530,7 @@
       </div>
       <div class="set-sec">
         <div class="h">Photos</div>
-        <div class="seg" id="camSeg">
-          <button data-cam="app">Shoot in app</button>
-          <button data-cam="native">iPhone camera</button>
-        </div>
-        <div class="set-hint" id="camHint"></div>
-        <input type="file" id="nativeFile" accept="image/*" capture="environment" style="display:none">
-        <div class="seg" id="modeSeg" style="margin-top:10px">
+        <div class="seg" id="modeSeg">
           <button data-mode="shot">Save each shot</button>
           <button data-mode="batch">Save together</button>
         </div>
@@ -678,7 +672,6 @@ let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
 const STAMP_KEYS = ['ledger', 'caption'];
 let stampStyle = 'ledger'; // which photo label is burned in — see STAMP_STYLES
-let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
 
 // ── photo thumbnails live in IndexedDB (media, no 5MB cliff) — dataURLs, not Blobs (iOS) ──
@@ -862,7 +855,6 @@ function normalize(raw) {
     saveMode: set.saveMode === 'shot' ? 'shot' : 'batch',
     saveEvery: [0, 5, 10, 20].includes(set.saveEvery) ? set.saveEvery : 10,
     useAerial: set.useAerial !== false,
-    camMode: set.camMode === 'native' ? 'native' : 'app',
     // Site Line was folded into Caption; the other retired labels fall back to Ledger
     stampStyle: set.stampStyle === 'siteline' ? 'caption' : STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
     pageSize: set.pageSize === 'letter' ? 'letter' : '11x17',
@@ -929,10 +921,10 @@ function hydrate(state) {
   zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
   pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
   saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
+  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; stampStyle = state.settings.stampStyle;
 }
 function currentState() {
-  return { v: SCHEMA_V, pid, projects, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode, stampStyle, pageSize, mapFrame } };
+  return { v: SCHEMA_V, pid, projects, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, stampStyle, pageSize, mapFrame } };
 }
 function save(state) {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state || currentState())); return true; }
@@ -1348,7 +1340,7 @@ async function startCamera() {
 let imageCapture = null;
 const mp = (w, h) => `${Math.round(w * h / 1e5) / 10} MP`;
 function showCamSize() {
-  if (!cameraOn || camMode !== 'app' || !video.videoWidth) return;
+  if (!cameraOn || !video.videoWidth) return;
   $('statusText').textContent = `recording \u00B7 ${mp(video.videoWidth, video.videoHeight)}`;
 }
 const camLive = () => !!(stream && video.videoWidth &&
@@ -1391,7 +1383,6 @@ $('gateBtn').addEventListener('click', () => {
 let capturing = false;
 $('shutter').addEventListener('click', async () => {
   if (capturing) return;
-  if (camMode === 'native') { nativeShutter(); return; }
   if (!camLive()) {
     const ended = stream && !stream.getVideoTracks().some(t => t.readyState === 'live');
     showToast(!stream ? 'No camera \u2014 check camera permission for this site'
@@ -1440,41 +1431,6 @@ function makeShot() {
   showToast(`Saved <b>${shotFile(shot)}</b>${warn.length ? ' \u2014 ' + warn.join(', ') : ''}`, warn.length ? 3400 : 1800);
   return shot;
 }
-
-// iPhone camera mode: aim in Field Camera, tap, and the system camera opens for
-// the full-resolution, fully processed photo. Position and bearing are read at
-// the tap — where you aimed — then stamped on the photo that comes back.
-let nativePending = null;
-function nativeShutter() {
-  const now = Date.now();
-  nativePending = { at: now, position: currentPosition ? { ...currentPosition } : null, fixAt: currentFixAt,
-    accuracy: currentAccuracy, heading: compassOn ? currentHeading : null,
-    headingAccuracy: compassOn && currentHeadingAcc != null && currentHeadingAcc >= 0 ? currentHeadingAcc : null };
-  const inp = $('nativeFile'); inp.value = ''; inp.click();   // must stay synchronous inside the tap
-}
-$('nativeFile').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0], aim = nativePending; nativePending = null;
-  if (!f || !aim) return;
-  const sh = $('shutter');
-  capturing = true; sh.classList.add('busy');
-  try {
-    let img;
-    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
-    catch (er) {
-      img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(f); });
-    }
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    const save = { p: currentPosition, f: currentFixAt, a: currentAccuracy, hd: currentHeading, ha: currentHeadingAcc, on: compassOn };
-    currentPosition = aim.position; currentFixAt = aim.fixAt; currentAccuracy = aim.accuracy;
-    currentHeading = aim.heading; currentHeadingAcc = aim.headingAccuracy; compassOn = aim.heading != null;
-    let shot;
-    try { shot = makeShot(); shot.timestamp = aim.at; }
-    finally { currentPosition = save.p; currentFixAt = save.f; currentAccuracy = save.a; currentHeading = save.hd; currentHeadingAcc = save.ha; compassOn = save.on; }
-    await capturePhoto(shot, { img, w, h });
-    if (img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-  } catch (er) { showToast('Couldn\u2019t read that photo \u2014 nothing was saved', 3200); }
-  finally { capturing = false; sh.classList.remove('busy'); }
-});
 
 // Filename prefix from the project name; falls back to the generic 'field'.
 function filePrefix(name) {
@@ -1732,7 +1688,7 @@ function drawBurnIn(ctx, W, H, shot) {
 // iOS Safari refuses canvases past ~16.7 MP, so a larger source is scaled to fit.
 const MAX_CANVAS_PX = 16000000;
 // Draws the source, burns in, encodes, stores. src is { img, w, h } — a video
-// frame, an ImageCapture photo, or a photo from the iPhone camera.
+// frame or an ImageCapture photo.
 async function capturePhoto(shot, src) {
   const k = Math.min(1, Math.sqrt(MAX_CANVAS_PX / (src.w * src.h)));
   const W = Math.round(src.w * k), H = Math.round(src.h * k);
@@ -2087,17 +2043,6 @@ function syncModeUI() {
     : 'No prompts — photos are held until you tap Save photos. Watch the storage bar; nothing is in your camera roll until you save.';
   refreshPendingCount();
 }
-function syncCamModeUI() {
-  document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === camMode));
-  $('camHint').textContent = camMode === 'native'
-    ? 'Aim here, tap the shutter, then take the photo in the iPhone camera. Full resolution and Apple\u2019s processing; position and bearing are read at your tap, so hold your aim.'
-    : 'Fastest. The photo is a frame from the live view, so it is smaller and less processed than the iPhone camera.';
-  if (camMode === 'app') showCamSize();
-}
-document.querySelectorAll('#camSeg button').forEach(b => b.addEventListener('click', () => {
-  camMode = b.dataset.cam; save(); syncCamModeUI();
-}));
-syncCamModeUI();
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
   saveMode = b.dataset.mode; save(); syncModeUI();
 }));
@@ -2262,7 +2207,7 @@ $('jsonFile').addEventListener('change', e => {
       if (raw && typeof raw === 'object' && !raw.pid) raw.pid = pid;
       const state = normalize(raw);                 // same migration path as load()
       hydrate(state); selectedSeq = null;
-      save(state); syncCamModeUI(); syncStampUI(); syncPageUI();
+      save(state); syncStampUI(); syncPageUI();
       applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
