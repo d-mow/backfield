@@ -7,7 +7,7 @@
  * Bump CACHE_VERSION on every deploy so old shells are evicted.
  */
 
-const CACHE_VERSION = "dugout-v1";
+const CACHE_VERSION = "dugout-v2";
 
 // The app is a single self-contained HTML file (fonts, React, XLSX all inlined),
 // so the shell is genuinely just these few entries.
