@@ -62,9 +62,14 @@
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
 
   /* HEADER */
-  :root { --header-h: calc(max(env(safe-area-inset-top), 14px) + 44px); }
+  /* Clearance under the status bar. iOS 26 can report a 0 top inset to a home-screen
+     app on first paint, which slid the header under the Dynamic Island; installed,
+     the floor is the island's depth plus a gap, whatever the inset says. */
+  :root { --top-safe: max(calc(env(safe-area-inset-top) + 6px), 18px); }
+  @media (display-mode: standalone) { :root { --top-safe: max(calc(env(safe-area-inset-top) + 6px), 62px); } }
+  :root { --header-h: calc(var(--top-safe) + 44px); }
   header.top { position: absolute; top: 0; left: 0; right: 0; z-index: 35;
-    padding: max(env(safe-area-inset-top), 14px) 20px 12px;
+    padding: var(--top-safe) 20px 12px;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
   body.settings-open header.top { background: var(--bg); z-index: 50; }
@@ -187,7 +192,7 @@
   .preview { position: absolute; inset: 0; z-index: 55; background: var(--bg); display: none; flex-direction: column; }
   .preview.active { display: flex; }
   .pv-head { display: flex; justify-content: space-between; align-items: center;
-    padding: max(env(safe-area-inset-top), 16px) 20px 14px; border-bottom: 1px solid var(--line); }
+    padding: var(--top-safe) 20px 14px; border-bottom: 1px solid var(--line); }
   .pv-title { font-family: var(--display); font-weight: 600; font-size: 17px; text-transform: uppercase; letter-spacing: -0.01em; }
   .pv-actions { display: flex; gap: 8px; }
   .mini.amber { border-color: var(--ink); background: var(--ink); color: var(--bg); }
@@ -334,7 +339,7 @@
   .map-view { position: absolute; inset: 0; z-index: 40; background: var(--bg); display: none; flex-direction: column; }
   .map-view.active { display: flex; }
   .map-view.framing { z-index: 56; }   /* opened from the Sheet preview, over Settings */
-  .map-head { padding: max(env(safe-area-inset-top), 16px) 20px 12px;
+  .map-head { padding: var(--top-safe) 20px 12px;
     display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
   .map-head .mh-title { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
   .map-head .mh-actions { display: flex; gap: 8px; }
