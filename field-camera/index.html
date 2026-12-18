@@ -525,7 +525,7 @@
       <div class="set-sec">
         <div class="h">Project</div>
         <input class="set-input" id="projInput" type="text" placeholder="Untitled survey" maxlength="60" autocomplete="off" autocapitalize="words">
-        <div class="set-hint">Named on the printed sheet and in exports. Change it any time — it applies to the whole set, not individual captures.</div>
+        <div class="set-hint">The open project's name, on the printed sheet and in exports. Change it any time. Use Edit to rename the others.</div>
         <div id="projList"></div>
         <button class="mini wide" id="newProjBtn" style="margin-top:12px">New project</button>
         <div class="set-hint">Each project keeps its own captures, numbering from 001, and its own sheet frame. The camera, map, sheet and exports work on the open project.</div>
@@ -1880,11 +1880,30 @@ function renderProjects() {
     const n = p.shots.length, when = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
     return `<div class="trash-row" data-pid="${p.id}">
       <div class="tinfo">${escHtml(p.name || 'Untitled survey')}<small>${n} capture${n === 1 ? '' : 's'}${when ? ' · ' + when : ''}</small></div>
-      <span class="del-row"><button class="mini" data-del="${p.id}">Delete</button><button class="mini" data-open="${p.id}">Open</button></span>
+      <span class="del-row"><button class="mini" data-edit="${p.id}">Edit</button><button class="mini" data-open="${p.id}">Open</button></span>
     </div>`;
   }).join('');
   el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => switchProject(b.dataset.open)));
-  el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => armDeleteProject(b.dataset.del)));
+  el.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editProject(b.dataset.edit)));
+}
+// Rename in place; Delete lives here too, one step further from a stray tap.
+// The input is 16px like every input here, so iOS doesn't zoom on focus.
+function editProject(id) {
+  const p = projects.find(x => x.id === id); if (!p) return;
+  const row = $('projList').querySelector(`[data-pid="${id}"]`);
+  row.innerHTML = `<input class="set-input" type="text" maxlength="60" autocomplete="off" autocapitalize="words"
+      placeholder="Untitled survey" value="${escHtml(p.name)}">
+    <div class="del-row" style="width:100%"><button class="mini" data-x="del">Delete</button>
+      <button class="mini" data-x="cancel">Cancel</button><button class="mini amber" data-x="save">Save</button></div>`;
+  row.style.flexWrap = 'wrap';
+  const inp = row.querySelector('input'), done = () => {
+    p.name = inp.value.trim().slice(0, 60); save(); renderProjects();
+  };
+  inp.focus(); inp.select();
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(); });
+  row.querySelector('[data-x=save]').addEventListener('click', done);
+  row.querySelector('[data-x=cancel]').addEventListener('click', renderProjects);
+  row.querySelector('[data-x=del]').addEventListener('click', () => armDeleteProject(id));
 }
 // Only a project that isn't open can be deleted; the open one has Clear all.
 function armDeleteProject(id) {
