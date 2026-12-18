@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   /* Field Camera — the Backfield room system. Screen chrome is IBM Plex
      (Condensed for names, Mono for labels and numerals, Sans for sentences).
@@ -68,7 +68,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
   body.settings-open header.top { background: var(--bg); z-index: 50; }
-  .brand { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
+  .brand { font-family: var(--display); font-weight: 500; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
   body.gated .masthead { visibility: hidden; }
   .brand .dot { color: var(--accent); }
   /* the tagline belongs to the gate; over the finder the brand is one line */
@@ -315,7 +315,7 @@
     align-items: stretch; justify-content: flex-end; text-align: left;
     padding: calc(var(--header-h) + 6px) 24px 28px; background: var(--bg); color: var(--ink); overflow: hidden; }
   .gate .g-mark { width: 84px; height: 84px; color: var(--ink); display: block; margin-bottom: auto; flex-shrink: 0; }
-  .gate .g-name { font-family: var(--display); font-weight: 600; text-transform: uppercase;
+  .gate .g-name { font-family: var(--display); font-weight: 500; text-transform: uppercase;
     font-size: clamp(56px, 19vw, 84px); line-height: .84; letter-spacing: -0.01em; margin-left: -0.04em; }
   .gate p { font-family: var(--sans); color: var(--ink-mid); font-size: 13px; line-height: 1.55; max-width: 26em; margin: 22px 0 0; }
   .gate .g-input { width: 100%; margin-top: 26px; background: none; border: 0; border-bottom: 1px solid var(--line);
@@ -394,7 +394,7 @@
 <div id="app">
   <header class="top">
     <div class="masthead">
-      <svg class="app-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+      <svg class="app-mark" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M32.8 3.15A27 27 0 1 1 27.2 3.15V8.5H32.8ZM43 30a13 13 0 1 0-26 0a13 13 0 1 0 26 0ZM38 30a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/></svg>
       <div>
         <div class="brand">Field Camera<span class="dot">.</span></div>
         <div class="brand-sub">position + bearing</div>
@@ -427,7 +427,7 @@
     <div class="flash" id="flash"></div>
     <div class="toast" id="toast"></div>
     <div class="gate" id="gate">
-      <svg class="g-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+      <svg class="g-mark" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M32.8 3.15A27 27 0 1 1 27.2 3.15V8.5H32.8ZM43 30a13 13 0 1 0-26 0a13 13 0 1 0 26 0ZM38 30a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/></svg>
       <h1 class="g-name">Field<br>Camera</h1>
       <p>Records exactly where you stood and which way you faced. Enable camera, location, and compass — iOS asks for each.</p>
       <input class="g-input" id="gateProject" type="text" placeholder="Project name (optional)" maxlength="60" autocomplete="off" autocapitalize="words">
