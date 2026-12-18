@@ -65,7 +65,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=IBM+Plex+Sans+Condensed:wght@300;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 
 <style>
   :root {
@@ -115,11 +115,12 @@
     color: var(--ink-dim); margin-bottom: 16px;
   }
   .hero-name {
-    font-family: var(--display); font-weight: 800; font-stretch: 125%;
+    font-family: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif; font-weight: 300;
     font-size: clamp(40px, 10vw, 92px); line-height: 1.0; letter-spacing: -0.01em;
     text-transform: uppercase; color: var(--ink);
   }
   .hero-name .dot { color: var(--accent); }
+  .hero-name b { font-weight: 700; letter-spacing: -0.02em; }
   .hero-tag {
     margin: 18px auto 0; font-family: var(--mono);
     font-size: clamp(15px, 2.5vw, 19px); line-height: 1.5; color: var(--ink-mid);
@@ -217,9 +218,9 @@
 
     <!-- HERO -->
     <header class="hero">
-      <svg class="hero-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+      <svg class="hero-mark" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M32.8 3.15A27 27 0 1 1 27.2 3.15V8.5H32.8ZM43 30a13 13 0 1 0-26 0a13 13 0 1 0 26 0ZM38 30a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/></svg>
       <div class="hero-eyebrow">A Backfield app</div>
-      <h1 class="hero-name">Field Camera<span class="dot">.</span></h1>
+      <h1 class="hero-name">Field <b>Camera</b><span class="dot">.</span></h1>
       <p class="hero-tag">
         A minimal camera that records where you stood and which way you faced — burned into every photo, plotted on a map.
       </p>
