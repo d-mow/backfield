@@ -2,7 +2,7 @@
  * Fore is used on a golf course: exactly where there is no signal.
  * BUMP CACHE_VERSION ON EVERY DEPLOY or returning visitors keep the old shell.
  */
-const CACHE_VERSION = 'fore-v1';
+const CACHE_VERSION = 'fore-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
