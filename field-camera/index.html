@@ -331,6 +331,7 @@
   /* MAP OVERLAY */
   .map-view { position: absolute; inset: 0; z-index: 40; background: var(--bg); display: none; flex-direction: column; }
   .map-view.active { display: flex; }
+  .map-view.framing { z-index: 56; }   /* opened from the Sheet preview, over Settings */
   .map-head { padding: max(env(safe-area-inset-top), 16px) 20px 12px;
     display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
   .map-head .mh-title { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
@@ -348,6 +349,9 @@
     color: var(--ink-dim); padding: 9px 2px; white-space: nowrap; transition: color 0.15s, background 0.15s; }
   .style-seg:last-child { border-right: none; }
   .style-seg.active { color: var(--bg); background: var(--ink); }
+  /* Captures is for review; the sheet's map is framed from the Sheet preview */
+  .map-view:not(.framing) .frame-only { display: none; }
+  .map-view.framing .shot-info { display: none; }   /* framing is about the sheet, not one capture */
   .map-container { flex: 1; position: relative; overflow: hidden; min-height: 200px; }
   #mapCanvas { touch-action: none; }
   .frame-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -372,7 +376,11 @@
   .note-input:focus { outline: none; border-color: var(--ink-mid); }
   .shot-info .si-num { font-family: var(--display); font-weight: 300;
     font-size: 44px; line-height: .9; letter-spacing: -0.02em; color: var(--ink); margin: 2px 0 5px; }
-  .si-actions { grid-column: 1 / -1; margin-top: 4px; }
+  .si-actions { grid-column: 1 / -1; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .si-actions .grow { flex: 1; }
+  .si-actions .mini { min-height: 32px; }
+  .si-thumb { width: 72px; height: 54px; object-fit: cover; display: block; margin-top: 8px; border: 1px solid var(--line); }
+  .si-actions .del-warn, .si-actions .note-input { flex-basis: 100%; }
   .mini { background: none; border: 1px solid var(--line); border-radius: 0; font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); padding: 8px 12px; }
   .mini.danger { border-color: var(--ink); color: var(--ink); }
   .mini.danger.filled { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -438,7 +446,7 @@
 
   <div class="map-view" id="mapView">
     <div class="map-head">
-      <div class="mh-title">Captures</div>
+      <div class="mh-title" id="mapTitle">Captures</div>
       <div class="zoomers">
         <button class="zbtn" id="zoomOut" aria-label="Zoom out">&minus;</button>
         <button class="zbtn" id="zoomIn" aria-label="Zoom in">+</button>
@@ -447,12 +455,12 @@
         <button class="ctrl-btn" id="closeMapBtn">Close</button>
       </div>
     </div>
-    <div class="style-bar" id="styleBar">
+    <div class="style-bar frame-only" id="styleBar">
       <button class="style-seg" data-style="carto">Carto</button>
       <button class="style-seg" data-style="hot">Humanitarian</button>
       <button class="style-seg" data-style="cyclosm">CyclOSM</button>
     </div>
-    <div class="frame-bar">
+    <div class="frame-bar frame-only">
       <div class="seg" id="frameSeg">
         <button data-frame="fit">Fit photos</button>
         <button data-frame="set">Set frame</button>
@@ -462,7 +470,7 @@
     </div>
     <div class="map-container"><canvas id="mapCanvas"></canvas></div>
     <div class="shot-info" id="shotInfo">
-      <div><div class="label">Tap a pin</div><div class="v small">review or delete</div></div>
+      <div><div class="label">Tap a pin</div><div class="v small">review, note or delete</div></div>
     </div>
   </div>
 
@@ -472,6 +480,7 @@
       <div class="pv-title">Sheet</div>
       <div class="pv-actions">
         <button class="mini" id="previewClose">Close</button>
+        <button class="mini" id="previewFrame">Frame map</button>
         <button class="mini amber" id="previewSave">Save sheet</button>
       </div>
     </div>
@@ -491,11 +500,11 @@
       <div class="how-step"><span class="n">03</span><div><b>Save to your phone</b>
         <p>Photos are held as you shoot and saved as a set, so nothing interrupts you. Every 10 shots you'll be offered a save — tap it, then tap Save Image in the iOS sheet to put that batch in your camera roll. You can also tap Save photos in Settings &rsaquo; Photos at any time, change the interval, or switch to saving each shot as you take it. Held photos aren't in your camera roll until saved.</p></div></div>
       <div class="how-step"><span class="n">04</span><div><b>Check the map</b>
-        <p>Every located capture appears as a numbered pin with a cone showing which way you faced. The number on the pin is the number on the photo. Tap a pin to review or delete it.</p></div></div>
+        <p>Every located capture appears as a numbered pin with a cone showing which way you faced. The number on the pin is the number on the photo. Tap a pin, or step with ‹ and ›, to review a capture, add a note or delete it.</p></div></div>
       <div class="how-step"><span class="n">05</span><div><b>Sleep the camera</b>
         <p>Walking between shots? Tap Sleep to switch the camera off and save battery. Position and bearing keep tracking, so you're ready the moment you wake it.</p></div></div>
       <div class="how-step"><span class="n">06</span><div><b>Print or export</b>
-        <p>Settings &rsaquo; Print gives you the map and a contact sheet of the photos — preview it before printing. For coordinates and bearings as data, use the CSV export in Settings &rsaquo; Data.</p></div></div>
+        <p>Settings &rsaquo; Sheet gives you the map and a contact sheet of the photos. Preview it, then tap Frame map to choose the map style and set what the printed map covers. For coordinates and bearings as data, use the CSV export in Settings &rsaquo; Data.</p></div></div>
       <div class="how-note">Everything stays on your device. No account, no cloud. Back up from Settings &rsaquo; Data if a set matters — phones can clear browser storage if the app sits unused for a long time.</div>
       <button class="mini wide" id="howDone" style="margin-top:22px">Done</button>
     </div>
@@ -647,6 +656,11 @@ let pageSize = '11x17';
 // scale in feet per inch, so the printed map lands at a known scale.
 const FRAME_SCALES = [10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 400, 500, 1000];
 let mapFrame = null;   // { lat, lng, scale }
+// The map view has two jobs. Review (default) fits the captures on screen and
+// never touches the sheet; framing (opened from the Sheet preview) shows the
+// style and frame controls and is the only place the printed map is set.
+let framing = false;
+let viewZoom = 0;      // review-only zoom nudge; screen state, never saved or printed
 let projectName = '';  // optional label for the survey, shown on print
 let saveMode = 'batch';  // 'shot' = share sheet per capture | 'batch' = hold, save together
 // Batch is the default, but photos are never left to pile up indefinitely:
@@ -755,6 +769,7 @@ function getAllPending() {
     cur.onerror = () => res(out);
   })).catch(() => []);
 }
+function getThumb(seq)          { return idbTx('readonly', s => s.get(seq)).then(r => r.result || null).catch(() => null); }
 function deleteThumb(seq)       { return idbTx('readwrite', s => s.delete(seq)).catch(() => {}); }
 function clearThumbs()          { return idbTx('readwrite', s => s.clear()).catch(() => {}); }
 function getAllThumbs() {        // → { seq: dataURL }
@@ -1748,12 +1763,20 @@ function refreshMapBtn() {
 // ============================================================
 // MAP (canvas, on screen)
 // ============================================================
-$('mapBtn').addEventListener('click', () => {
+function openMap(frameMode) {
+  framing = frameMode;
+  $('mapView').classList.toggle('framing', framing);
+  $('mapTitle').textContent = framing ? 'Frame the sheet' : 'Captures';
+  $('closeMapBtn').textContent = framing ? 'Done' : 'Close';
   $('mapView').classList.add('active');
   syncZoomBtns();
   requestAnimationFrame(() => requestAnimationFrame(drawMap));
+}
+$('mapBtn').addEventListener('click', () => openMap(false));
+$('closeMapBtn').addEventListener('click', () => {
+  $('mapView').classList.remove('active');
+  if (framing) openPreview();   // Done returns to the sheet it was framing
 });
-$('closeMapBtn').addEventListener('click', () => $('mapView').classList.remove('active'));
 
 // ── map zoom nudge (offset on top of the auto-fit; stays centred on the captures) ──
 function syncZoomBtns() { syncFrameUI(); }
@@ -1762,8 +1785,14 @@ function nudgeZoom(d) {
   if (next === zoomOffset) return;
   zoomOffset = next; save(); drawMap();
 }
-$('zoomIn').addEventListener('click', () => mapFrame ? stepScale(-1) : nudgeZoom(1));
-$('zoomOut').addEventListener('click', () => mapFrame ? stepScale(1) : nudgeZoom(-1));
+function nudgeView(d) {
+  const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, viewZoom + d));
+  if (next === viewZoom) return;
+  viewZoom = next; drawMap();
+}
+const zoomStep = d => !framing ? nudgeView(d) : mapFrame ? stepScale(-d) : nudgeZoom(d);
+$('zoomIn').addEventListener('click', () => zoomStep(1));
+$('zoomOut').addEventListener('click', () => zoomStep(-1));
 
 // ============================================================
 // SETTINGS overlay — Theme / Data / Danger
@@ -2199,23 +2228,34 @@ function resetClear() {
 }
 $('clearBtn').addEventListener('click', armClear);
 
-function showShotInfo(shot, num) {
-  num = String(num).padStart(3, '0');   // match the burned-in / filename format
-  const hdg = shot.heading != null ? `${Math.round(shot.heading)}° ${card(shot.heading)}` : '—';
-  const ts = new Date(shot.timestamp).toLocaleString();
+// The selected-shot card: the number large, then where it faced and when,
+// the note, the frame, and stepping through the walk in capture order.
+function showShotInfo(shot) {
+  const num = String(shot.seq).padStart(3, '0');   // match the burned-in / filename format
+  const located = shots.filter(s => s.position), i = located.indexOf(shot);
+  const prev = located[i - 1], next = located[i + 1];
+  const elev = shot.position && shot.position.alt != null ? `${ft(shot.position.alt)} FT · ` : '';
   const noteRow = shot.note
     ? `<div class="si-note" id="noteShow">${shot.note.replace(/[<>&]/g, '')}</div>`
     : '';
   $('shotInfo').innerHTML = `
-    <div><div class="label">Selected</div>
+    <div><div class="label">Capture ${i + 1} of ${located.length}</div>
       <div class="si-num">${num}</div>
-      <div class="v small">${shot.position ? shot.position.lat.toFixed(6) + '°' : '—'}<br>${shot.position ? shot.position.lng.toFixed(6) + '°' : ''}</div></div>
-    <div><div class="label">Heading</div><div class="v">${hdg}</div>
-      <div class="label" style="margin-top:8px">Time</div><div class="v small">${ts}</div></div>
+      <div class="v">${brgText(shot)}</div></div>
+    <div><div class="label">Elev · Time</div><div class="v small">${elev}${sheetTime(new Date(shot.timestamp))}</div>
+      <img class="si-thumb" id="siThumb" alt="" hidden></div>
     ${noteRow}
     <div class="si-actions">
-      <button class="mini" id="noteBtn">${shot.note ? 'Edit note' : 'Add note'}</button>
-      <button class="mini" id="delShotBtn">Delete capture</button></div>`;
+      <button class="mini" id="siPrev" ${prev ? '' : 'disabled'}>‹ ${prev ? String(prev.seq).padStart(3, '0') : ''}</button>
+      <button class="mini grow" id="noteBtn">${shot.note ? 'Edit note' : 'Add note'}</button>
+      <button class="mini" id="delShotBtn">Delete</button>
+      <button class="mini" id="siNext" ${next ? '' : 'disabled'}>${next ? String(next.seq).padStart(3, '0') : ''} ›</button></div>`;
+  getThumb(shot.seq).then(url => {
+    const im = $('siThumb'); if (url && im && selectedSeq === shot.seq) { im.src = url; im.hidden = false; }
+  });
+  const go = s => { selectedSeq = s.seq; showShotInfo(s); drawMap(); };
+  if (prev) $('siPrev').addEventListener('click', () => go(prev));
+  if (next) $('siNext').addEventListener('click', () => go(next));
   $('delShotBtn').addEventListener('click', () => armDelete(shot.seq));
   $('noteBtn').addEventListener('click', () => editNote(shot));
 }
@@ -2231,11 +2271,11 @@ function editNote(shot) {
       <button class="mini" id="noteCancel">Cancel</button>
       <button class="mini filled" id="noteSave">Save</button></div>`;
   const inp = $('noteInput'); inp.focus();
-  $('noteCancel').addEventListener('click', () => showShotInfo(shot, shot.seq));
+  $('noteCancel').addEventListener('click', () => showShotInfo(shot));
   $('noteSave').addEventListener('click', () => {
     shot.note = inp.value.trim().slice(0, 280);
     saveShots();
-    showShotInfo(shot, shot.seq);
+    showShotInfo(shot);
     showToast(shot.note ? 'Note saved' : 'Note cleared', 1800);
   });
 }
@@ -2244,7 +2284,7 @@ function armDelete(seq) {
     <span class="del-warn">Delete shot ${String(seq).padStart(3,'0')}? The number is retired — later captures keep counting up, and the saved photo file isn't affected.</span>
     <div class="del-row"><button class="mini" id="delCancel">Cancel</button>
       <button class="mini danger filled" id="delConfirm">Delete</button></div>`;
-  $('delCancel').addEventListener('click', () => { const s = shots.find(x => x.seq === seq); if (s) showShotInfo(s, seq); });
+  $('delCancel').addEventListener('click', () => { const s = shots.find(x => x.seq === seq); if (s) showShotInfo(s); });
   $('delConfirm').addEventListener('click', () => {
     const gone = shots.find(s => s.seq === seq);
     if (gone) trash.unshift(gone);          // keep the record (and its thumbnail) for restore
@@ -2317,8 +2357,9 @@ function syncFrameUI() {
   $('frameHere').style.display = mapFrame ? '' : 'none';
   $('framePick').disabled = !mapFrame; $('frameScale').classList.toggle('pick', !!mapFrame);
   if (mapFrame) $('framePick').value = mapFrame.scale;
-  $('zoomOut').disabled = mapFrame ? mapFrame.scale >= FRAME_SCALES[FRAME_SCALES.length - 1] : zoomOffset <= ZOOM_MIN;
-  $('zoomIn').disabled  = mapFrame ? mapFrame.scale <= FRAME_SCALES[0] : zoomOffset >= ZOOM_MAX;
+  const zo = framing ? zoomOffset : viewZoom, fs = framing && mapFrame;
+  $('zoomOut').disabled = fs ? mapFrame.scale >= FRAME_SCALES[FRAME_SCALES.length - 1] : zo <= ZOOM_MIN;
+  $('zoomIn').disabled  = fs ? mapFrame.scale <= FRAME_SCALES[0] : zo >= ZOOM_MAX;
 }
 // Setting a frame starts from what the map shows now, at the nearest scale.
 function setFrame(on) {
@@ -2352,7 +2393,7 @@ $('frameHere').addEventListener('click', () => {
     ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }
     : { x: a[0].x, y: a[0].y, d: 0 }; };
   cv.addEventListener('pointerdown', e => {
-    if (!mapFrame) return;
+    if (!framing || !mapFrame) return;
     cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const c = mid(); g = { x: c.x, y: c.y, d: c.d, moved: g ? g.moved : false, n: pts.size };
   });
@@ -2400,7 +2441,7 @@ async function drawMap() {
   const octx = off.getContext('2d'); octx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // With a set frame, the sheet's map is a rectangle on screen; the map around
   // it is context, dimmed. Its width stands for the sheet's map width.
-  const fr = mapFrame ? frameRect(W, H) : null;
+  const fr = framing && mapFrame ? frameRect(W, H) : null;
   await renderMapInto(octx, W, H, true, fr ? fr.w : W);
   if (fr) {
     octx.fillStyle = 'rgba(12,12,13,0.55)';
@@ -2425,12 +2466,12 @@ async function drawMap() {
         const [x, y] = projectAtZoom(s.position.lat, s.position.lng, view.cLat, view.cLng, view.zoom, 0, 0, W, H);
         const d = Math.hypot(x - cx, y - cy); if (d < nd) { nd = d; near = s; }
       });
-      if (near && nd < 44) { selectedSeq = near.seq; drawMap(); showShotInfo(near, near.seq); }
+      if (near && nd < 44) { selectedSeq = near.seq; showShotInfo(near); drawMap(); }
     };
     // keep any existing selection across redraws; otherwise select the newest
     if (!located.some(s2 => s2.seq === selectedSeq)) selectedSeq = located[located.length - 1].seq;
     const sel = located.find(s2 => s2.seq === selectedSeq) || located[located.length - 1];
-    showShotInfo(sel, sel.seq);
+    showShotInfo(sel);
   } else {
     $('shotInfo').innerHTML = `<div><div class="label">${shots.length} capture${shots.length===1?'':'s'}</div><div class="v small">${shots.length ? 'No GPS on captures' : 'None yet'}</div></div>`;
   }
@@ -2443,9 +2484,10 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
   ctx.fillStyle = dark ? '#0c0c0d' : '#ffffff'; ctx.fillRect(0, 0, W, H);
   const located = shots.filter(s => s.position);
   let cLat, cLng, zoom;
-  if (mapFrame) {
-    cLat = mapFrame.lat; cLng = mapFrame.lng;
-    zoom = zoomForScale(cLat, mapFrame.scale, frameW / sheetMap().wi);
+  const frame = framing ? mapFrame : null, zAdj = framing ? zoomOffset : viewZoom;
+  if (frame) {
+    cLat = frame.lat; cLng = frame.lng;
+    zoom = zoomForScale(cLat, frame.scale, frameW / sheetMap().wi);
   } else if (located.length) {
     let minLat = Math.min(...located.map(s => s.position.lat));
     let maxLat = Math.max(...located.map(s => s.position.lat));
@@ -2455,9 +2497,9 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
     const pLng = Math.max((maxLng - minLng) * 0.4, 0.0008);
     minLat -= pLat; maxLat += pLat; minLng -= pLng; maxLng += pLng;
     cLat = (minLat + maxLat) / 2; cLng = (minLng + maxLng) / 2;
-    zoom = Math.max(1, Math.min(19, zoomForBounds(minLat, maxLat, minLng, maxLng, W, H) + zoomOffset));
+    zoom = Math.max(1, Math.min(19, zoomForBounds(minLat, maxLat, minLng, maxLng, W, H) + zAdj));
   } else if (currentPosition) {
-    cLat = currentPosition.lat; cLng = currentPosition.lng; zoom = Math.max(1, Math.min(19, 17 + zoomOffset));
+    cLat = currentPosition.lat; cLng = currentPosition.lng; zoom = Math.max(1, Math.min(19, 17 + zAdj));
   } else { drawMap._view = { cLat: 0, cLng: 0, zoom: 1 }; return; }
   drawMap._view = { cLat, cLng, zoom };
 
@@ -2465,7 +2507,7 @@ async function renderMapInto(ctx, W, H, dark, frameW = W) {
   // If a style returns nothing, say so — a blank grid looks like a broken app.
   const tr = renderTilesTo._lastResult;
   if (dark && tr && tr.requested > 0 && tr.got === 0) {
-    showToast(`${STYLES[currentStyle].name} tiles unavailable — try another map style in Settings`, 3600);
+    showToast(`${STYLES[currentStyle].name} tiles unavailable — try another map style${framing ? '' : ' under Sheet › Frame map'}`, 3600);
   }
   if (dark) { ctx.fillStyle = 'rgba(12,12,13,0.42)'; ctx.fillRect(0, 0, W, H); }
   const project = (lat, lng) => projectAtZoom(lat, lng, cLat, cLng, zoom, 0, 0, W, H);
@@ -2992,6 +3034,7 @@ async function openPreview() {
   try {
     const plan = await sheetPlan(async (p, l) => { b.set(p, l + '…'); await new Promise(r => setTimeout(r, 0)); });
     $('preview').classList.add('active');
+    $('previewFrame').style.display = printOpts.map ? '' : 'none';   // nothing to frame without the map sheet
     const pg = PAGES[pageSize], wrap = $('previewPages');
     const dpi = Math.max(40, Math.min(150, Math.round(wrap.clientWidth * (window.devicePixelRatio || 1) / pg.w)));
     wrap.innerHTML = '';
@@ -3005,6 +3048,7 @@ async function openPreview() {
 }
 $('previewBtn').addEventListener('click', openPreview);
 $('previewClose').addEventListener('click', () => $('preview').classList.remove('active'));
+$('previewFrame').addEventListener('click', () => { $('preview').classList.remove('active'); openMap(true); });
 syncPageUI();
 
 // resize redraw
