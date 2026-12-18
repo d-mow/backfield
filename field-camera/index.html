@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Archivo:wdth,wght@100..125,600..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   /* Field Camera — the Backfield room system. Screen chrome is IBM Plex
      (Condensed for names, Mono for labels and numerals, Sans for sentences).
@@ -68,9 +68,11 @@
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
   body.settings-open header.top { background: var(--bg); z-index: 50; }
-  .brand { font-family: var(--display); font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
+  .brand { font-family: var(--display); font-weight: 300; font-size: 17px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
   body.gated .masthead { visibility: hidden; }
   .brand .dot { color: var(--accent); }
+  /* split wordmark: FIELD hairline, CAMERA heavy — the one title no screen heading shares */
+  .brand b, .g-name b { font-weight: 700; letter-spacing: -0.02em; }
   /* the tagline belongs to the gate; over the finder the brand is one line */
   body:not(.gated) .brand-sub { display: none; }
   .brand-sub { font-family: var(--mono); white-space: nowrap; font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-dim); margin-top: 3px; }
@@ -315,7 +317,7 @@
     align-items: stretch; justify-content: flex-end; text-align: left;
     padding: calc(var(--header-h) + 6px) 24px 28px; background: var(--bg); color: var(--ink); overflow: hidden; }
   .gate .g-mark { width: 84px; height: 84px; color: var(--ink); display: block; margin-bottom: auto; flex-shrink: 0; }
-  .gate .g-name { font-family: var(--display); font-weight: 600; text-transform: uppercase;
+  .gate .g-name { font-family: var(--display); font-weight: 300; text-transform: uppercase;
     font-size: clamp(56px, 19vw, 84px); line-height: .84; letter-spacing: -0.01em; margin-left: -0.04em; }
   .gate p { font-family: var(--sans); color: var(--ink-mid); font-size: 13px; line-height: 1.55; max-width: 26em; margin: 22px 0 0; }
   .gate .g-input { width: 100%; margin-top: 26px; background: none; border: 0; border-bottom: 1px solid var(--line);
@@ -394,9 +396,9 @@
 <div id="app">
   <header class="top">
     <div class="masthead">
-      <svg class="app-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
+      <svg class="app-mark" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M32.8 3.15A27 27 0 1 1 27.2 3.15V8.5H32.8ZM43 30a13 13 0 1 0-26 0a13 13 0 1 0 26 0ZM38 30a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/></svg>
       <div>
-        <div class="brand">Field Camera<span class="dot">.</span></div>
+        <div class="brand">Field <b>Camera</b><span class="dot">.</span></div>
         <div class="brand-sub">position + bearing</div>
       </div>
     </div>
@@ -427,8 +429,8 @@
     <div class="flash" id="flash"></div>
     <div class="toast" id="toast"></div>
     <div class="gate" id="gate">
-      <svg class="g-mark" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="11"/><path d="M30 5v9"/></svg>
-      <h1 class="g-name">Field<br>Camera</h1>
+      <svg class="g-mark" viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M32.8 3.15A27 27 0 1 1 27.2 3.15V8.5H32.8ZM43 30a13 13 0 1 0-26 0a13 13 0 1 0 26 0ZM38 30a8 8 0 1 0-16 0a8 8 0 1 0 16 0Z"/></svg>
+      <h1 class="g-name">Field<br><b>Camera</b></h1>
       <p>Records exactly where you stood and which way you faced. Enable camera, location, and compass — iOS asks for each.</p>
       <input class="g-input" id="gateProject" type="text" placeholder="Project name (optional)" maxlength="60" autocomplete="off" autocapitalize="words">
       <button class="g-btn" id="gateBtn">Enable</button>
@@ -524,16 +526,13 @@
         <div class="h">Project</div>
         <input class="set-input" id="projInput" type="text" placeholder="Untitled survey" maxlength="60" autocomplete="off" autocapitalize="words">
         <div class="set-hint">Named on the printed sheet and in exports. Change it any time — it applies to the whole set, not individual captures.</div>
+        <div id="projList"></div>
+        <button class="mini wide" id="newProjBtn" style="margin-top:12px">New project</button>
+        <div class="set-hint">Each project keeps its own captures, numbering from 001, and its own sheet frame. The camera, map, sheet and exports work on the open project.</div>
       </div>
       <div class="set-sec">
         <div class="h">Photos</div>
-        <div class="seg" id="camSeg">
-          <button data-cam="app">Shoot in app</button>
-          <button data-cam="native">iPhone camera</button>
-        </div>
-        <div class="set-hint" id="camHint"></div>
-        <input type="file" id="nativeFile" accept="image/*" capture="environment" style="display:none">
-        <div class="seg" id="modeSeg" style="margin-top:10px">
+        <div class="seg" id="modeSeg">
           <button data-mode="shot">Save each shot</button>
           <button data-mode="batch">Save together</button>
         </div>
@@ -639,11 +638,16 @@ let currentFixAt = 0, currentHeadingAcc = null;   // fix time (ms); compass accu
 let stream = null, facingMode = 'environment';
 
 // ── capture store — one state object (fieldcam:state) in localStorage ──
-const STATE_KEY = 'fieldcam:state';   // { v, shots, nextSeq, settings }
+const STATE_KEY = 'fieldcam:state';   // { v, pid, shots, trash, nextSeq, settings, projects }
 const LEGACY_THUMBS_KEY = 'fieldcam:thumbs'; // pre-Batch-2 localStorage thumbs (migrated to IDB on load)
-const SCHEMA_V = 4;   // v2 adds shots[].note (string); v3 adds shots[].headingAccuracy (deg | null); v4 adds the 'room' ground and makes it the default
+const SCHEMA_V = 5;   // v2 adds shots[].note (string); v3 adds shots[].headingAccuracy (deg | null); v4 adds the 'room' ground and makes it the default;
+                      // v5 adds projects: the open one stays at the top level (pid), the others wait in projects[], and media keys become `${pid}:${seq}`
+const IDB_KEYS_FLAG = 'fieldcam:idbkeys';   // set once thumbnails/held photos are re-keyed per project (v5)
 
 let shots = [], trash = [], nextSeq = 1;
+let pid = '', projects = [];   // open project id; the others, each { id, name, shots, trash, nextSeq, mapFrame, updatedAt }
+const newPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const mediaKey = (seq, id = pid) => `${id}:${seq}`;   // thumbnails and held photos, per project
 let selectedSeq = null;   // which pin is selected on the map (screen only, never printed)
 let loaded = false;
 // settings live in state.settings but are mirrored to these vars the app already uses
@@ -670,7 +674,6 @@ let useAerial = true;   // map snippet inside the burned-in dial
 let showAlt = true;     // elevation column in the burned-in data block
 const STAMP_KEYS = ['ledger', 'caption'];
 let stampStyle = 'ledger'; // which photo label is burned in — see STAMP_STYLES
-let camMode = 'app';    // 'app' = shoot from the viewfinder | 'native' = open the iPhone camera at the tap
 const ZOOM_MIN = -2, ZOOM_MAX = 2;
 
 // ── photo thumbnails live in IndexedDB (media, no 5MB cliff) — dataURLs, not Blobs (iOS) ──
@@ -685,10 +688,27 @@ function idb() {
       if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
       if (!db.objectStoreNames.contains(IDB_PENDING)) db.createObjectStore(IDB_PENDING);
     };
-    req.onsuccess = () => res(req.result);
+    req.onsuccess = () => rekeyMedia(req.result).then(() => res(req.result));
     req.onerror = () => rej(req.error);
   });
   return _idb;
+}
+// v5: media used to be keyed by bare seq. Before any read, move those keys to
+// the open project's `${pid}:${seq}` in one transaction, then mark it done.
+// Until the flag is written the move is retried, so a closed app loses nothing.
+function rekeyMedia(db) {
+  try { if (localStorage.getItem(IDB_KEYS_FLAG) === '5') return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  return new Promise(res => {
+    let tx; try { tx = db.transaction([IDB_STORE, IDB_PENDING], 'readwrite'); } catch (e) { return res(); }
+    [IDB_STORE, IDB_PENDING].forEach(name => {
+      const st = tx.objectStore(name), cur = st.openCursor();
+      cur.onsuccess = e => { const c = e.target.result; if (!c) return;
+        if (typeof c.key === 'number') { st.put(c.value, mediaKey(c.key)); c.delete(); }
+        c.continue(); };
+    });
+    tx.oncomplete = () => { try { localStorage.setItem(IDB_KEYS_FLAG, '5'); } catch (e) {} res(); };
+    tx.onerror = tx.onabort = () => res();
+  });
 }
 function idbTx(mode, fn) {
   return idb().then(db => new Promise((res, rej) => {
@@ -698,7 +718,7 @@ function idbTx(mode, fn) {
     tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
   }));
 }
-function putThumb(seq, dataURL) { return idbTx('readwrite', s => s.put(dataURL, seq)).catch(() => false); }
+function putThumb(seq, dataURL) { return idbTx('readwrite', s => s.put(dataURL, mediaKey(seq))).catch(() => false); }
 // Full-res photos held for batch saving. Blobs are fine here (never re-read as
 // dataURL) and far smaller in memory than base64.
 function pendTx(mode, fn) {
@@ -756,8 +776,10 @@ async function renderStorage() {
         : 'Per-shot saving uses almost none of this.')
     + (st.pct >= 0.75 ? ' Save your photos to free space.' : '');
 }
-function putPending(seq, blob, name) { return pendTx('readwrite', s => s.put({ blob, name }, seq)).catch(() => false); }
-function deletePending(seq)          { return pendTx('readwrite', s => s.delete(seq)).catch(() => {}); }
+// Held photos are files waiting for the camera roll, so saving takes every
+// project's at once; the key only keeps two projects' 001 apart.
+function putPending(seq, blob, name) { return pendTx('readwrite', s => s.put({ blob, name }, mediaKey(seq))).catch(() => false); }
+function deletePending(key)          { return pendTx('readwrite', s => s.delete(key)).catch(() => {}); }
 function clearPending()              { return pendTx('readwrite', s => s.clear()).catch(() => {}); }
 function getAllPending() {
   return idb().then(db => new Promise(res => {
@@ -765,19 +787,23 @@ function getAllPending() {
     let tx; try { tx = db.transaction(IDB_PENDING, 'readonly'); } catch (e) { return res([]); }
     const cur = tx.objectStore(IDB_PENDING).openCursor();
     cur.onsuccess = e => { const c = e.target.result;
-      if (c) { out.push({ seq: c.key, blob: c.value.blob, name: c.value.name }); c.continue(); } else res(out); };
+      if (c) { out.push({ key: c.key, blob: c.value.blob, name: c.value.name }); c.continue(); } else res(out); };
     cur.onerror = () => res(out);
   })).catch(() => []);
 }
-function getThumb(seq)          { return idbTx('readonly', s => s.get(seq)).then(r => r.result || null).catch(() => null); }
-function deleteThumb(seq)       { return idbTx('readwrite', s => s.delete(seq)).catch(() => {}); }
-function clearThumbs()          { return idbTx('readwrite', s => s.clear()).catch(() => {}); }
-function getAllThumbs() {        // → { seq: dataURL }
+function getThumb(seq)          { return idbTx('readonly', s => s.get(mediaKey(seq))).then(r => r.result || null).catch(() => null); }
+function deleteThumb(seq)       { return idbTx('readwrite', s => s.delete(mediaKey(seq))).catch(() => {}); }
+// every thumbnail of one project (the open one by default)
+function clearThumbs(id = pid)  { return idbTx('readwrite', s => s.delete(IDBKeyRange.bound(id + ':', id + ':\uffff'))).catch(() => {}); }
+function getAllThumbs() {        // → { seq: dataURL } for the open project
   return idb().then(db => new Promise((res) => {
     const map = {};
     let tx; try { tx = db.transaction(IDB_STORE, 'readonly'); } catch (e) { return res({}); }
     const cur = tx.objectStore(IDB_STORE).openCursor();
-    cur.onsuccess = e => { const c = e.target.result; if (c) { map[c.key] = c.value; c.continue(); } else res(map); };
+    cur.onsuccess = e => { const c = e.target.result; if (!c) return res(map);
+      const k = String(c.key), at = k.indexOf(':');
+      if (k.slice(0, at) === pid) map[+k.slice(at + 1)] = c.value;
+      c.continue(); };
     cur.onerror = () => res(map);
   })).catch(() => ({}));
 }
@@ -814,6 +840,8 @@ function normalize(raw) {
   const maxGone = s.trash.reduce((m, x) => Math.max(m, x.seq || 0), 0);
   const maxSeq = Math.max(maxLive, maxGone);
   s.nextSeq = Math.max(Number.isFinite(s.nextSeq) ? s.nextSeq : 1, maxSeq + 1, 1);
+  s.pid = (typeof s.pid === 'string' && s.pid) ? s.pid : newPid();   // v5; a v4 workspace becomes the first project
+  s.projects = Array.isArray(s.projects) ? s.projects.map(normProject).filter(p => p && p.id !== s.pid) : [];
   const set = (s.settings && typeof s.settings === 'object') ? s.settings : {};
   s.settings = {
     mapStyle: (typeof set.mapStyle === 'string' && STYLES[set.mapStyle]) ? set.mapStyle : 'cyclosm',
@@ -829,16 +857,29 @@ function normalize(raw) {
     saveMode: set.saveMode === 'shot' ? 'shot' : 'batch',
     saveEvery: [0, 5, 10, 20].includes(set.saveEvery) ? set.saveEvery : 10,
     useAerial: set.useAerial !== false,
-    camMode: set.camMode === 'native' ? 'native' : 'app',
     // Site Line was folded into Caption; the other retired labels fall back to Ledger
     stampStyle: set.stampStyle === 'siteline' ? 'caption' : STAMP_KEYS.includes(set.stampStyle) ? set.stampStyle : 'ledger',
     pageSize: set.pageSize === 'letter' ? 'letter' : '11x17',
-    mapFrame: (f => f && typeof f === 'object' && Number.isFinite(f.lat) && Math.abs(f.lat) < 85 &&
-      Number.isFinite(f.lng) && Math.abs(f.lng) <= 180 && FRAME_SCALES.includes(f.scale)
-      ? { lat: f.lat, lng: f.lng, scale: f.scale } : null)(set.mapFrame),
+    mapFrame: normFrame(set.mapFrame),
     showAlt: set.showAlt !== false
   };
   return s;
+}
+function normFrame(f) {
+  return f && typeof f === 'object' && Number.isFinite(f.lat) && Math.abs(f.lat) < 85 &&
+    Number.isFinite(f.lng) && Math.abs(f.lng) <= 180 && FRAME_SCALES.includes(f.scale)
+    ? { lat: f.lat, lng: f.lng, scale: f.scale } : null;
+}
+function nextSeqFor(n, list) {   // monotonic per project: clears live and trashed seqs alike
+  return Math.max(Number.isFinite(n) ? n : 1, list.reduce((m, x) => Math.max(m, x.seq || 0), 0) + 1, 1);
+}
+function normProject(r) {
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return null;
+  const shots = Array.isArray(r.shots) ? r.shots.map(normShot).filter(Boolean) : [];
+  const trash = Array.isArray(r.trash) ? r.trash.map(normShot).filter(Boolean) : [];
+  return { id: r.id, name: (typeof r.name === 'string' ? r.name : '').slice(0, 60), shots, trash,
+    nextSeq: nextSeqFor(r.nextSeq, [...shots, ...trash]), mapFrame: normFrame(r.mapFrame),
+    updatedAt: Number.isFinite(r.updatedAt) ? r.updatedAt : 0 };
 }
 function normShot(r) {
   if (!r || typeof r !== 'object' || !Number.isFinite(r.seq)) return null;
@@ -859,13 +900,7 @@ function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(STATE_KEY)); } catch (e) {}
   const state = normalize(raw);
-  // hydrate the vars the app uses
-  shots = state.shots; trash = state.trash; nextSeq = state.nextSeq;
-  currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
-  zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
-  pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
-  saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
+  hydrate(state);
   save(state);            // write the migrated shape back
   // one-time: clear the old scattered keys now that they're folded in
   try { ['fieldcam.shots','fieldcam.nextSeq','fieldcam.mapStyle','fieldcam.theme','fieldcam.printOpts','fieldcam.thumbs']
@@ -881,8 +916,17 @@ function load() {
   loaded = true;
   return state;
 }
+// mirror a normalized state into the vars the app uses
+function hydrate(state) {
+  shots = state.shots; trash = state.trash; nextSeq = state.nextSeq; pid = state.pid; projects = state.projects;
+  currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
+  zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
+  pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
+  saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
+  useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; stampStyle = state.settings.stampStyle;
+}
 function currentState() {
-  return { v: SCHEMA_V, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, camMode, stampStyle, pageSize, mapFrame } };
+  return { v: SCHEMA_V, pid, projects, shots, trash, nextSeq, settings: { mapStyle: currentStyle, theme, printOpts, zoomOffset, projectName, saveMode, saveEvery, useAerial, showAlt, stampStyle, pageSize, mapFrame } };
 }
 function save(state) {
   try { localStorage.setItem(STATE_KEY, JSON.stringify(state || currentState())); return true; }
@@ -1298,7 +1342,7 @@ async function startCamera() {
 let imageCapture = null;
 const mp = (w, h) => `${Math.round(w * h / 1e5) / 10} MP`;
 function showCamSize() {
-  if (!cameraOn || camMode !== 'app' || !video.videoWidth) return;
+  if (!cameraOn || !video.videoWidth) return;
   $('statusText').textContent = `recording \u00B7 ${mp(video.videoWidth, video.videoHeight)}`;
 }
 const camLive = () => !!(stream && video.videoWidth &&
@@ -1341,7 +1385,6 @@ $('gateBtn').addEventListener('click', () => {
 let capturing = false;
 $('shutter').addEventListener('click', async () => {
   if (capturing) return;
-  if (camMode === 'native') { nativeShutter(); return; }
   if (!camLive()) {
     const ended = stream && !stream.getVideoTracks().some(t => t.readyState === 'live');
     showToast(!stream ? 'No camera \u2014 check camera permission for this site'
@@ -1390,41 +1433,6 @@ function makeShot() {
   showToast(`Saved <b>${shotFile(shot)}</b>${warn.length ? ' \u2014 ' + warn.join(', ') : ''}`, warn.length ? 3400 : 1800);
   return shot;
 }
-
-// iPhone camera mode: aim in Field Camera, tap, and the system camera opens for
-// the full-resolution, fully processed photo. Position and bearing are read at
-// the tap — where you aimed — then stamped on the photo that comes back.
-let nativePending = null;
-function nativeShutter() {
-  const now = Date.now();
-  nativePending = { at: now, position: currentPosition ? { ...currentPosition } : null, fixAt: currentFixAt,
-    accuracy: currentAccuracy, heading: compassOn ? currentHeading : null,
-    headingAccuracy: compassOn && currentHeadingAcc != null && currentHeadingAcc >= 0 ? currentHeadingAcc : null };
-  const inp = $('nativeFile'); inp.value = ''; inp.click();   // must stay synchronous inside the tap
-}
-$('nativeFile').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0], aim = nativePending; nativePending = null;
-  if (!f || !aim) return;
-  const sh = $('shutter');
-  capturing = true; sh.classList.add('busy');
-  try {
-    let img;
-    try { img = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
-    catch (er) {
-      img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(f); });
-    }
-    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    const save = { p: currentPosition, f: currentFixAt, a: currentAccuracy, hd: currentHeading, ha: currentHeadingAcc, on: compassOn };
-    currentPosition = aim.position; currentFixAt = aim.fixAt; currentAccuracy = aim.accuracy;
-    currentHeading = aim.heading; currentHeadingAcc = aim.headingAccuracy; compassOn = aim.heading != null;
-    let shot;
-    try { shot = makeShot(); shot.timestamp = aim.at; }
-    finally { currentPosition = save.p; currentFixAt = save.f; currentAccuracy = save.a; currentHeading = save.hd; currentHeadingAcc = save.ha; compassOn = save.on; }
-    await capturePhoto(shot, { img, w, h });
-    if (img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-  } catch (er) { showToast('Couldn\u2019t read that photo \u2014 nothing was saved', 3200); }
-  finally { capturing = false; sh.classList.remove('busy'); }
-});
 
 // Filename prefix from the project name; falls back to the generic 'field'.
 function filePrefix(name) {
@@ -1682,7 +1690,7 @@ function drawBurnIn(ctx, W, H, shot) {
 // iOS Safari refuses canvases past ~16.7 MP, so a larger source is scaled to fit.
 const MAX_CANVAS_PX = 16000000;
 // Draws the source, burns in, encodes, stores. src is { img, w, h } — a video
-// frame, an ImageCapture photo, or a photo from the iPhone camera.
+// frame or an ImageCapture photo.
 async function capturePhoto(shot, src) {
   const k = Math.min(1, Math.sqrt(MAX_CANVAS_PX / (src.w * src.h)));
   const W = Math.round(src.w * k), H = Math.round(src.h * k);
@@ -1822,7 +1830,7 @@ function renderSwatches() {
 }
 function openSettings() { renderSwatches(); renderTrash(); syncModeUI(); syncAerialUI(); renderStorage(); $('settings').classList.add('active');
   syncStampUI();
-  $('projInput').value = projectName;
+  $('projInput').value = projectName; renderProjects();
   document.body.classList.add('settings-open');
   $('markBtn').classList.add('expanded'); $('markBtn').setAttribute('aria-expanded', 'true'); }
 function closeSettings() { $('settings').classList.remove('active');
@@ -1838,6 +1846,60 @@ $('markBtn').addEventListener('click', () => {
 $('projInput').addEventListener('input', e => {
   projectName = e.target.value.slice(0, 60); save(); renderLabelPreview();
 });
+// ── projects (Settings › Project) ──
+const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// The open project lives in the top-level vars; switching parks it in
+// projects[] and lifts the other one out. Media is keyed per project, so
+// nothing moves in IndexedDB.
+function parkOpen() {
+  const last = shots.reduce((m, x) => Math.max(m, x.timestamp), 0);
+  return { id: pid, name: projectName, shots, trash, nextSeq, mapFrame, updatedAt: last || Date.now() };
+}
+function openProject(p) {
+  pid = p.id; projectName = p.name; shots = p.shots; trash = p.trash; nextSeq = p.nextSeq; mapFrame = p.mapFrame;
+  selectedSeq = null; save();
+  $('projInput').value = projectName;
+  renderProjects(); renderTrash(); resetClear(); renderLabelPreview(); refreshMapBtn(); syncReadout();
+}
+function switchProject(id) {
+  const target = projects.find(p => p.id === id); if (!target) return;
+  projects = [parkOpen(), ...projects.filter(p => p.id !== id)];
+  openProject(target);
+  showToast(`Opened <b>${escHtml(projectName || 'Untitled survey')}</b>`, 2000);
+}
+function newProject() {
+  const was = projectName || 'Untitled survey';
+  projects = [parkOpen(), ...projects];
+  openProject({ id: newPid(), name: '', shots: [], trash: [], nextSeq: 1, mapFrame: null });
+  showToast(`New project · <b>${escHtml(was)}</b> is in the list`, 2600);
+  $('projInput').focus();
+}
+function renderProjects() {
+  const el = $('projList'); if (!el) return;
+  el.innerHTML = projects.map(p => {
+    const n = p.shots.length, when = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+    return `<div class="trash-row" data-pid="${p.id}">
+      <div class="tinfo">${escHtml(p.name || 'Untitled survey')}<small>${n} capture${n === 1 ? '' : 's'}${when ? ' · ' + when : ''}</small></div>
+      <span class="del-row"><button class="mini" data-del="${p.id}">Delete</button><button class="mini" data-open="${p.id}">Open</button></span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => switchProject(b.dataset.open)));
+  el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => armDeleteProject(b.dataset.del)));
+}
+// Only a project that isn't open can be deleted; the open one has Clear all.
+function armDeleteProject(id) {
+  const p = projects.find(x => x.id === id); if (!p) return;
+  const row = $('projList').querySelector(`[data-pid="${id}"]`);
+  row.innerHTML = `<span class="del-warn">Delete ${escHtml(p.name || 'Untitled survey')} and its ${p.shots.length + p.trash.length} capture${p.shots.length + p.trash.length === 1 ? '' : 's'}? Photos already in your camera roll aren't affected.</span>
+    <div class="del-row"><button class="mini" data-x="cancel">Cancel</button><button class="mini danger filled" data-x="ok">Delete</button></div>`;
+  row.style.flexWrap = 'wrap';
+  row.querySelector('[data-x=cancel]').addEventListener('click', renderProjects);
+  row.querySelector('[data-x=ok]').addEventListener('click', () => {
+    projects = projects.filter(x => x.id !== id); save(); clearThumbs(id); renderProjects();
+  });
+}
+$('newProjBtn').addEventListener('click', newProject);
+
 // how it works
 $('howBtn').addEventListener('click', () => $('howSheet').classList.add('active'));
 $('howDone').addEventListener('click', () => $('howSheet').classList.remove('active'));
@@ -1983,17 +2045,6 @@ function syncModeUI() {
     : 'No prompts — photos are held until you tap Save photos. Watch the storage bar; nothing is in your camera roll until you save.';
   refreshPendingCount();
 }
-function syncCamModeUI() {
-  document.querySelectorAll('#camSeg button').forEach(b => b.classList.toggle('on', b.dataset.cam === camMode));
-  $('camHint').textContent = camMode === 'native'
-    ? 'Aim here, tap the shutter, then take the photo in the iPhone camera. Full resolution and Apple\u2019s processing; position and bearing are read at your tap, so hold your aim.'
-    : 'Fastest. The photo is a frame from the live view, so it is smaller and less processed than the iPhone camera.';
-  if (camMode === 'app') showCamSize();
-}
-document.querySelectorAll('#camSeg button').forEach(b => b.addEventListener('click', () => {
-  camMode = b.dataset.cam; save(); syncCamModeUI();
-}));
-syncCamModeUI();
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
   saveMode = b.dataset.mode; save(); syncModeUI();
 }));
@@ -2154,14 +2205,11 @@ $('jsonFile').addEventListener('change', e => {
   r.onload = () => {
     try {
       let raw = null; try { raw = JSON.parse(r.result); } catch (er) { throw new Error('Not a valid backup file'); }
+      // a pre-v5 backup is one workspace: restore it as the open project so its thumbnails still match
+      if (raw && typeof raw === 'object' && !raw.pid) raw.pid = pid;
       const state = normalize(raw);                 // same migration path as load()
-      shots = state.shots; trash = state.trash; nextSeq = state.nextSeq;
-      currentStyle = state.settings.mapStyle; theme = state.settings.theme; printOpts = state.settings.printOpts;
-      zoomOffset = state.settings.zoomOffset; projectName = state.settings.projectName;
-  pageSize = state.settings.pageSize; mapFrame = state.settings.mapFrame;
-      saveMode = state.settings.saveMode; saveEvery = state.settings.saveEvery;
-      useAerial = state.settings.useAerial; showAlt = state.settings.showAlt; camMode = state.settings.camMode; stampStyle = state.settings.stampStyle;
-      save(state); syncCamModeUI(); syncStampUI(); syncPageUI();
+      hydrate(state); selectedSeq = null;
+      save(state); syncStampUI(); syncPageUI();
       applyTheme(theme); syncStyleButtons(); syncToggles(); refreshMapBtn(); syncReadout();
       if ($('mapView').classList.contains('active')) drawMap();
       closeSettings();
